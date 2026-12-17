@@ -50,9 +50,9 @@
     <div class="hud" aria-hidden="true">
       <div class="hud-chapter"><b data-hud-index>01</b><span>/ 06</span><em data-hud-title>Kohra</em></div>
       <div class="hud-cluster">
-        <div class="hud-cell"><span>Visibility</span><b data-hud-vis>~100 m</b></div>
+        <div class="hud-cell"><span>Visibility</span><b data-hud-vis>Awaiting</b></div>
         <div class="hud-cell"><span>Evidence</span><b class="chip" data-hud-status>Monitoring</b></div>
-        <div class="hud-cell"><span>Replay</span><b data-hud-clock>00:00.0</b></div>
+        <div class="hud-cell"><span>Story clock</span><b data-hud-clock>00:00.0</b></div>
         <div class="hud-cell"><span>Plays A·B·C</span><b data-hud-plays>0 · 0 · 0</b></div>
       </div>
       <div class="hud-progress"><i data-hud-progress></i></div>
@@ -128,9 +128,9 @@
             </p>
             <div class="witness">
               <figure class="frame">
-                <img src="/delhi.jpg" alt="Recorded still of a fog-bound Delhi road, used as the classifier's input frame" loading="lazy" width="2200" height="1475" />
+                <img src="/dawn.jpg" alt="Recorded still of a fog-bound Delhi road, used as the classifier's input frame" loading="lazy" width="2200" height="1475" />
                 <span class="scan" aria-hidden="true"></span>
-                <figcaption>Recorded still · Delhi · PIB 2010</figcaption>
+                <figcaption>Weather reference · Delhi</figcaption>
               </figure>
               <dl class="readings">
                 <div><dt>Local AI</dt><dd>fog / haze</dd></div>
@@ -165,8 +165,8 @@
             <p class="panel-index">05 · One voice</p>
             <h2 id="h-voice"><span lang="hi" class="hindi">आगे घना कोहरा है।</span><span class="sub">Dense fog ahead.</span></h2>
             <p>
-              Only Cab A hears it, once. A duplicate reading, a page refresh or a restored feed cannot play it again. The browser
-              reports a receipt when playback actually starts — authorised and played are tracked separately.
+              In this illustration Cab A is the eligible receiver. The preview counts actual playback starts on this page.
+              Open the console to test your own vehicles with the local model and SAM.
             </p>
             <div class="voice">
               <button class="voice-btn" type="button" data-voice>
@@ -175,7 +175,7 @@
               </button>
               <div class="wave" aria-hidden="true" data-wave><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </div>
-            <p class="voice-note" data-voice-note role="status">This page follows the same rule: one warning per visit.</p>
+            <p class="voice-note" data-voice-note role="status">Audio preview · one attempt per page load.</p>
           </article>
         </section>
 
@@ -228,17 +228,17 @@
         <div class="block-head">
           <p class="eyebrow">Measured, not promised</p>
           <h2 id="h-results">Input to first playback</h2>
-          <p>Warm runs of one synthetic scenario on a Ryzen 9 9955HX laptop, Chrome, CPU inference and local SAM.</p>
+          <p>Recorded benchmark · Warm runs of one synthetic scenario on a Ryzen 9 9955HX laptop, Chrome, CPU inference and local SAM.</p>
         </div>
         <div class="stats">
-          <div class="stat"><b data-count="20" data-suffix="/20">20<small>/20</small></b><span>local-model trials reached playback in Cab A, none in B or C</span></div>
-          <div class="stat"><b data-count="1609" data-suffix=" ms">1,609<small>ms</small></b><span>median, local model → browser playback · p95 1,809 ms</span></div>
-          <div class="stat"><b data-count="1408" data-suffix=" ms">1,408<small>ms</small></b><span>median with saved predictions · p95 1,419 ms</span></div>
-          <div class="stat"><b data-count="500" data-suffix="">500</b><span>vehicles in one request through the local stack in 1,723 ms · 167 authorised</span></div>
+          <div class="stat"><b data-result="success"></b><span>local-model trials reached playback in Cab A, none in B or C</span></div>
+          <div class="stat"><b data-result="local"></b><span>median, local model to browser playback · p95 <span data-result="local95"></span></span></div>
+          <div class="stat"><b data-result="saved"></b><span>median with saved predictions · p95 <span data-result="saved95"></span></span></div>
+          <div class="stat"><b data-result="vehicles"></b><span data-result="batch"></span></div>
         </div>
         <p class="fine">
           Latency runs from release of the qualifying input to the browser’s first <code>playing</code> event. Estimated lead time
-          assumes constant speed. The 500-vehicle check measured one decision snapshot and a single claim, not 500 playback devices.
+          assumes constant speed. The batch check measured one decision snapshot and a single claim, not fleet-wide playback.
           <a href="https://github.com/SynthReaper/Kohra/blob/develop-synth/evidence/trials.json">Trial records</a>
         </p>
       </section>

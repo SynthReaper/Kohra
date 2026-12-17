@@ -1272,3 +1272,5 @@ main > .report {
     max-height: 150px;
   }
 }
+
+.inspect [role=alert] { overflow-wrap: anywhere; }
