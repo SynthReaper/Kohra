@@ -17,6 +17,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      pages_enabled: ${{ steps.site.outputs.enabled }}
     defaults:
       run:
         working-directory: frontend
@@ -31,12 +33,29 @@ jobs:
       - run: npx tsc --noEmit
       # Project pages live under /<repo>/, so every asset URL needs that prefix.
       - run: npx vite build --base=/${{ github.event.repository.name }}/
+      - name: Check whether Pages is enabled
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')
+          case "$enabled" in
+            true) ;;
+            false)
+              echo "::warning::Pages is disabled. An admin must select GitHub Actions in Settings > Pages, then rerun this workflow."
+              echo "Site built and uploaded. Deployment skipped because Pages is disabled." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *) echo "::error::Could not determine Pages status"; exit 1 ;;
+          esac
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
+        if: steps.site.outputs.enabled == 'true'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist
   deploy:
     needs: build
+    if: needs.build.outputs.pages_enabled == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
