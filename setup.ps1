@@ -18,7 +18,7 @@ uv pip install --python .sam/Scripts/python.exe aws-sam-cli==1.175.0
 Assert-KohraExit
 uv pip install --python .venv/Scripts/python.exe torch==2.8.0+cpu --index-url https://download.pytorch.org/whl/cpu
 Assert-KohraExit
-uv pip install --python .venv/Scripts/python.exe -r requirements.lock
+uv pip install --python .venv/Scripts/python.exe -r backend/requirements.lock
 Assert-KohraExit
 $ProgressPreference = 'SilentlyContinue'
 $revision = '07db1be6dbd384c67e36400b3fd0acb0988bd50c'
@@ -36,9 +36,9 @@ foreach ($file in $files.Keys) {
         Move-Item -LiteralPath "$target.part" -Destination $target -Force
     }
 }
-npm.cmd --prefix web ci
+npm.cmd --prefix frontend ci
 Assert-KohraExit
-npm.cmd --prefix web run build
+npm.cmd --prefix frontend run build
 Assert-KohraExit
 docker pull public.ecr.aws/lambda/python:3.12
 Assert-KohraExit

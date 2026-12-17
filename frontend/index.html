@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>Kohra · The fog has one voice</title>
+    <meta
+      name="description"
+      content="Kohra warns only the highway driver who is heading into dense fog, and shows the fleet dispatcher why the others stayed silent. Built for AWS Winter Hacks with AWS SAM and Lambda."
+    />
+    <meta name="theme-color" content="#cfe6f8" />
+    <script>document.documentElement.classList.add("js");</script>
+    <style>html{background:#cfe6f8}/* Hide the page until its stylesheet arrives (Vite dev injects CSS from JS); show it anyway after 3 s. */body{visibility:hidden;animation:k-show 0s 3s forwards}@keyframes k-show{to{visibility:visible}}</style>
+    <noscript><style>body{visibility:visible}</style></noscript>
+  </head>
+  <body>
+    <a class="skip" href="#story">Skip to the story</a>
+
+    <div class="loader" aria-hidden="true">
+      <div class="loader-word">कोहरा</div>
+      <div class="loader-read"><span>VISIBILITY</span><b data-loader-vis>0</b><span>M</span></div>
+      <div class="loader-bar"><i data-loader-bar></i></div>
+    </div>
+
+    <header class="nav" data-nav>
+      <a class="nav-brand" href="#top" aria-label="Kohra, back to top">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" transform="translate(2 5)" d="M2 34L17 5h7L9 34zm11 0L28 5h14L24 21l9 13h-9l-5-8-4 8z"/><path stroke="currentColor" stroke-width="3" d="M34 25h11m-8 6h7"/></svg>
+        <span>Kohra</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#story">Story</a>
+        <a href="#how">How it works</a>
+        <a href="#results">Results</a>
+        <a href="#limits">Limits</a>
+        <a href="#team">Team</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="gh" href="https://github.com/SynthReaper/Kohra" target="_blank" rel="noopener" aria-label="Kohra on GitHub" title="Kohra on GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg><span>GitHub</span>
+        </a>
+        <button class="sound" type="button" data-sound aria-pressed="false">
+          <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span data-sound-label>Sound off</span>
+        </button>
+        <a class="btn btn-primary" href="console/">Open console</a>
+      </div>
+    </header>
+
+    <div class="hud" aria-hidden="true">
+      <div class="hud-chapter"><b data-hud-index>01</b><span>/ 06</span><em data-hud-title>Kohra</em></div>
+      <div class="hud-cluster">
+        <div class="hud-cell"><span>Visibility</span><b data-hud-vis>~100 m</b></div>
+        <div class="hud-cell"><span>Evidence</span><b class="chip" data-hud-status>Monitoring</b></div>
+        <div class="hud-cell"><span>Replay</span><b data-hud-clock>00:00.0</b></div>
+        <div class="hud-cell"><span>Plays A·B·C</span><b data-hud-plays>0 · 0 · 0</b></div>
+      </div>
+      <div class="hud-progress"><i data-hud-progress></i></div>
+    </div>
+
+    <main id="top">
+      <!-- Scroll-driven story. The canvas is an enhancement: every chapter is readable HTML. -->
+      <div class="track" id="story" data-track>
+        <div class="stage" data-stage>
+          <canvas class="gl" data-canvas aria-hidden="true"></canvas>
+          <div class="gl-fallback" aria-hidden="true"></div>
+          <canvas class="pixel snow" data-snow aria-hidden="true"></canvas>
+          <div class="tags" data-tags aria-hidden="true">
+            <div class="tag tag-a" data-tag="A"><i></i><div><b>Cab A</b><span data-dist>NB · 400 m to fog</span><em>Warn · Approaching</em></div></div>
+            <div class="tag tag-b" data-tag="B"><i></i><div><b>Cab B</b><span>SB · 400 m, moving away</span><em>Suppress · Opposite direction</em></div></div>
+            <div class="tag tag-c" data-tag="C"><i></i><div><b>Cab C</b><span>NB · 150 m past zone</span><em>Suppress · Passed zone</em></div></div>
+            <div class="tag tag-zone" data-tag="zone"><i></i><div><b>Fog zone</b><span>1,000 – 1,300 m · NB</span></div></div>
+            <div class="tag tag-lambda" data-tag="lambda"><i></i><div><b>AWS Lambda</b><span>via SAM local · policy/decision.py</span></div></div>
+            <div class="tag tag-sensor" data-tag="sensor"><i></i><div><b>Visibility sensor</b><span data-sensor>800 m</span></div></div>
+          </div>
+          <div class="wipe-hint" data-wipe-hint aria-hidden="true"><span></span>Move to wipe the windscreen</div>
+          <div class="scroll-cue" data-scroll-cue aria-hidden="true"><i></i>Scroll to drive</div>
+        </div>
+
+        <section class="chapter chapter-hero" data-chapter="0" aria-labelledby="h-hero">
+          <div class="hero">
+            <ul class="pills" aria-label="Context">
+              <li><span class="dot" aria-hidden="true"></span>AWS Winter Hacks</li>
+              <li>NH‑44 <b>simulation</b></li>
+              <li>Lambda via <b>SAM local</b></li>
+            </ul>
+            <h1 id="h-hero" class="hero-title">
+              <span class="hero-en"><canvas class="pixel cap" data-cap aria-hidden="true"></canvas>Kohra</span>
+              <span class="hero-hi" lang="hi">कोहरा · fog</span>
+            </h1>
+            <p class="hero-sub">One fog bank. Three cabs. <strong>One warning.</strong></p>
+            <p class="hero-body">
+              On a fogged-in highway at dawn, a fleet dispatcher has one question: which driver is still heading into it, and did the
+              warning actually start playing in that cab?
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#ch-cabs">Start the drive</a>
+              <a class="btn btn-ghost" href="https://github.com/SynthReaper/Kohra/raw/refs/heads/develop-synth/evidence/Kohra.mp4">Watch the 2:33 demo</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapter" id="ch-cabs" data-chapter="1" aria-labelledby="h-cabs">
+          <article class="panel panel-right">
+            <canvas class="pixel drift" data-drift aria-hidden="true"></canvas>
+            <p class="panel-index">02 · The question</p>
+            <h2 id="h-cabs">Two cabs. Equally close.<br />Only one is driving into it.</h2>
+            <p>
+              Cab A and Cab B are both 400 metres from the fog. A proximity alert would warn them both. But B is on the opposite
+              carriageway, moving away. Cab C has already passed the affected stretch.
+            </p>
+            <ul class="cab-list">
+              <li><i class="c-a"></i><b>Cab A</b><span>400 m · northbound · approaching</span></li>
+              <li><i class="c-b"></i><b>Cab B</b><span>400 m · southbound · moving away</span></li>
+              <li><i class="c-c"></i><b>Cab C</b><span>1,450 m · northbound · 150 m past</span></li>
+            </ul>
+          </article>
+        </section>
+
+        <section class="chapter" data-chapter="2" aria-labelledby="h-evidence">
+          <article class="panel panel-left panel-wide">
+            <canvas class="pixel drift" data-drift aria-hidden="true"></canvas>
+            <p class="panel-index">03 · Two witnesses</p>
+            <h2 id="h-evidence">A camera thinks it’s fog.<br />A sensor has to agree.</h2>
+            <p>
+              A local SigLIP classifier labels the frame. A separate visibility reading is paired by sample number. If they disagree,
+              Kohra says <em>Conflict</em> and stays silent.
+            </p>
+            <div class="witness">
+              <figure class="frame">
+                <img src="/delhi.jpg" alt="Recorded still of a fog-bound Delhi road, used as the classifier's input frame" loading="lazy" width="2200" height="1475" />
+                <span class="scan" aria-hidden="true"></span>
+                <figcaption>Recorded still · Delhi · PIB 2010</figcaption>
+              </figure>
+              <dl class="readings">
+                <div><dt>Local AI</dt><dd>fog / haze</dd></div>
+                <div><dt>Sample S01</dt><dd data-reading="s1">800 m · <span class="t-conflict">Conflict</span></dd></div>
+                <div><dt>Sample S02</dt><dd data-reading="s2">100 m · <span class="t-confirm">Confirmed</span></dd></div>
+              </dl>
+            </div>
+          </article>
+        </section>
+
+        <section class="chapter" data-chapter="3" aria-labelledby="h-lambda">
+          <article class="panel panel-right panel-wide">
+            <canvas class="pixel drift" data-drift aria-hidden="true"></canvas>
+            <p class="panel-index">04 · AWS Lambda decides</p>
+            <h2 id="h-lambda">One reason for every cab.</h2>
+            <p>
+              The coordinator sends one compact snapshot to a Python Lambda running through AWS SAM. It checks freshness, carriageway,
+              direction and warning history, then returns a decision for each vehicle. Nothing else can authorise a warning.
+            </p>
+            <pre class="code" aria-label="Illustrative Lambda response"><code><span class="k">"evidence"</span>: <span class="s">"CONFIRMED"</span>, <span class="k">"expiresMs"</span>: 8000,
+<span class="k">"decisions"</span>: [
+  { <span class="k">"vehicle"</span>: <span class="a">"A"</span>, <span class="k">"action"</span>: <span class="a">"WARN"</span>,     <span class="k">"reason"</span>: <span class="a">"APPROACHING"</span> },
+  { <span class="k">"vehicle"</span>: <span class="b">"B"</span>, <span class="k">"action"</span>: <span class="b">"SUPPRESS"</span>, <span class="k">"reason"</span>: <span class="b">"OPPOSITE_DIRECTION"</span> },
+  { <span class="k">"vehicle"</span>: <span class="c">"C"</span>, <span class="k">"action"</span>: <span class="c">"SUPPRESS"</span>, <span class="k">"reason"</span>: <span class="c">"PASSED_ZONE"</span> }
+]</code></pre>
+          </article>
+        </section>
+
+        <section class="chapter" data-chapter="4" aria-labelledby="h-voice">
+          <article class="panel panel-left">
+            <canvas class="pixel drift" data-drift aria-hidden="true"></canvas>
+            <p class="panel-index">05 · One voice</p>
+            <h2 id="h-voice"><span lang="hi" class="hindi">आगे घना कोहरा है।</span><span class="sub">Dense fog ahead.</span></h2>
+            <p>
+              Only Cab A hears it, once. A duplicate reading, a page refresh or a restored feed cannot play it again. The browser
+              reports a receipt when playback actually starts — authorised and played are tracked separately.
+            </p>
+            <div class="voice">
+              <button class="voice-btn" type="button" data-voice>
+                <span class="voice-icon" aria-hidden="true"></span>
+                <span data-voice-label>Play the warning</span>
+              </button>
+              <div class="wave" aria-hidden="true" data-wave><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <p class="voice-note" data-voice-note role="status">This page follows the same rule: one warning per visit.</p>
+          </article>
+        </section>
+
+        <section class="chapter chapter-last" data-chapter="5" aria-labelledby="h-unknown">
+          <article class="panel panel-right">
+            <canvas class="pixel drift" data-drift aria-hidden="true"></canvas>
+            <p class="panel-index">06 · Silence is honest</p>
+            <h2 id="h-unknown">When the feed stops,<br />Kohra stops guessing.</h2>
+            <p>
+              Evidence expires six seconds after the older capture. Then the road status becomes <strong>Unknown</strong> — never
+              “clear”. The dispatcher keeps “Last confirmed at 00:02” as history, not as a claim about now.
+            </p>
+            <div class="expiry">
+              <div class="expiry-row"><span>Evidence age</span><b data-age>1.0 s</b></div>
+              <div class="expiry-bar"><i data-age-bar></i></div>
+              <div class="expiry-row"><span>Status</span><b class="chip" data-age-status>Confirmed</b></div>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <section class="block how" id="how" aria-labelledby="h-how">
+        <canvas class="pixel drift drift-top" data-drift="tall" aria-hidden="true"></canvas>
+        <div class="block-head">
+          <p class="eyebrow">Under the fog</p>
+          <h2 id="h-how">Where AWS sits in the decision</h2>
+          <p>
+            Everything runs on one laptop for the demo. The only component that can authorise a warning is the Lambda handler,
+            invoked through AWS SAM local. If SAM is down, no new warning plays.
+          </p>
+        </div>
+        <ol class="pipe" data-pipe>
+          <li><span class="pipe-n">01</span><b>Recorded frame</b><span>Local SigLIP · PyTorch</span></li>
+          <li><span class="pipe-n">02</span><b>Visibility reading</b><span>Independent sensor script</span></li>
+          <li><span class="pipe-n">03</span><b>Replay coordinator</b><span>FastAPI · SQLite event log</span></li>
+          <li class="pipe-aws"><span class="pipe-n">04</span><b>AWS Lambda</b><span>Python policy · SAM local</span></li>
+          <li><span class="pipe-n">05</span><b>Cab player</b><span>Claim · play · receipt</span></li>
+          <li><span class="pipe-n">06</span><b>Dispatcher</b><span>Reasons, counts, audit export</span></li>
+        </ol>
+        <div class="rules">
+          <article><b>One warning per cab per episode.</b><p>A unique key of run, episode and vehicle. Duplicates raise an audit counter, never the volume.</p></article>
+          <article><b>Two witnesses, or silence.</b><p>AI and sensor must agree on the same sample. Disagreement is Conflict; a missing input waits as Pending.</p></article>
+          <article><b>No automatic “road clear”.</b><p>Stale evidence becomes Unknown. There is no green all-clear anywhere in the interface.</p></article>
+          <article><b>Authorised is not played.</b><p>Blocked audio and lost receipts stay visible to the dispatcher as Blocked or Unconfirmed.</p></article>
+        </div>
+      </section>
+
+      <section class="block results" id="results" aria-labelledby="h-results">
+        <canvas class="pixel snow" data-snow aria-hidden="true"></canvas>
+        <div class="block-head">
+          <p class="eyebrow">Measured, not promised</p>
+          <h2 id="h-results">Input to first playback</h2>
+          <p>Warm runs of one synthetic scenario on a Ryzen 9 9955HX laptop, Chrome, CPU inference and local SAM.</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><b data-count="20" data-suffix="/20">20<small>/20</small></b><span>local-model trials reached playback in Cab A, none in B or C</span></div>
+          <div class="stat"><b data-count="1609" data-suffix=" ms">1,609<small>ms</small></b><span>median, local model → browser playback · p95 1,809 ms</span></div>
+          <div class="stat"><b data-count="1408" data-suffix=" ms">1,408<small>ms</small></b><span>median with saved predictions · p95 1,419 ms</span></div>
+          <div class="stat"><b data-count="500" data-suffix="">500</b><span>vehicles in one request through the local stack in 1,723 ms · 167 authorised</span></div>
+        </div>
+        <p class="fine">
+          Latency runs from release of the qualifying input to the browser’s first <code>playing</code> event. Estimated lead time
+          assumes constant speed. The 500-vehicle check measured one decision snapshot and a single claim, not 500 playback devices.
+          <a href="https://github.com/SynthReaper/Kohra/blob/develop-synth/evidence/trials.json">Trial records</a>
+        </p>
+      </section>
+
+      <section class="block limits" id="limits" aria-labelledby="h-limits">
+        <div class="block-head">
+          <p class="eyebrow">Honest scope</p>
+          <h2 id="h-limits">What this prototype is not</h2>
+        </div>
+        <div class="faq">
+          <details open><summary>Is this running on a real highway?</summary><p>No. The corridor, sensor and three vehicles are simulated. The road is labelled “NH‑44 simulation”; the photographs were not captured there.</p></details>
+          <details><summary>Does a receipt prove the driver heard it?</summary><p>No. It confirms the browser started playback. It cannot confirm speaker volume, comprehension or what the driver did next.</p></details>
+          <details><summary>How good is the classifier?</summary><p>The SigLIP checkpoint merges fog and haze, and its score is not calibrated confidence or visibility in metres. That is why a second, independent reading is required.</p></details>
+          <details><summary>Where does AWS run?</summary><p>The decision Lambda runs through AWS SAM local in Docker. No AWS account or cloud deployment is needed to reproduce the demo.</p></details>
+          <details><summary>Will it say the road is clear?</summary><p>Never automatically. Expired or uncertain evidence is shown as Unknown.</p></details>
+        </div>
+      </section>
+
+      <section class="block cta" id="team" aria-labelledby="h-cta">
+        <canvas class="pixel snow" data-snow aria-hidden="true"></canvas>
+        <div class="cta-inner">
+          <p class="eyebrow">Built in four days for AWS Winter Hacks</p>
+          <h2 id="h-cta">Help someone get home<br />through the fog.</h2>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="console/">Open the dispatch console</a>
+            <a class="btn btn-ghost btn-lg" href="https://github.com/SynthReaper/Kohra/tree/develop-synth">Read the source</a>
+          </div>
+          <ul class="team">
+            <li><b>Aditya Goyal</b><span>Backend, AWS SAM and vision</span><a href="https://github.com/SynthReaper">@SynthReaper</a></li>
+            <li><b>Jatin Pandey</b><span>Frontend, interaction design and video</span><a href="https://github.com/JayDev-27">@JayDev-27</a></li>
+          </ul>
+        </div>
+        <footer class="foot">
+          <canvas class="pixel pile" data-pile aria-hidden="true"></canvas>
+          <p>
+            Photo: Press Information Bureau, Government of India (GODL‑India). Warning voice synthesised with gTTS. Local vision:
+            prithivMLmods/Weather-Image-Classification. Fonts: Unbounded, Geist Mono, Inter, Tiro Devanagari Hindi (SIL OFL).
+            3D scene rendered live with Three.js. <a href="credits.txt">Full credits</a>
+          </p>
+          <p>Prototype. Not validated for use on public roads.</p>
+        </footer>
+      </section>
+    </main>
+
+    <script type="module" src="/src/story/main.ts"></script>
+  </body>
+</html>

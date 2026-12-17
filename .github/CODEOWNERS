@@ -1,10 +1,7 @@
 # Review routing is intentionally cross-functional. GitHub requires write access.
 * @SynthReaper @JayDev-27
-/web/ @SynthReaper
-/policy/ @JayDev-27
-/replay/ @JayDev-27
-/vision/ @JayDev-27
-/infra/ @JayDev-27
+/frontend/ @SynthReaper
+/backend/ @JayDev-27
 /tests/ @JayDev-27
 /contracts/ @SynthReaper @JayDev-27
 /docs/video.md @JayDev-27

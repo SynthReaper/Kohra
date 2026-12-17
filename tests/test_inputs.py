@@ -13,7 +13,7 @@ from replay import app as service
 from replay.engine import Run, database
 from replay.inputs import Input, Observation
 
-PHOTO = base64.b64encode(Path("web/public/highway.jpg").read_bytes()).decode()
+PHOTO = base64.b64encode(Path("frontend/public/highway.jpg").read_bytes()).decode()
 
 
 def packet(count=4):

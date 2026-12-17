@@ -14,21 +14,21 @@ jobs:
       - run: python -m pip install -r tests/requirements.txt
       - run: python -m pytest -q
       - run: python -m tests.load_policy
-      - run: python -m tools.schema --check
-  web:
+      - run: python backend/tools/schema.py --check
+  frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: web
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npx --no-install openapi-typescript ../contracts/openapi.json -o schema.ts && git diff --exit-code -- schema.ts
+      - run: npx --no-install openapi-typescript ../contracts/openapi.json -o src/console/schema.ts && git diff --exit-code -- src/console/schema.ts

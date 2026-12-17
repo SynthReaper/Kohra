@@ -35,7 +35,7 @@ On Windows, use **PowerShell 7**, **uv**, **Python 3.12**, **Node.js 24** with n
 ./run.ps1
 ```
 
-Open [the dispatcher dashboard](http://127.0.0.1:8765). Setup installs the project-local SAM CLI, builds the React app, downloads and checks the model weights, and pulls the Lambda base image. Keep networking available through first startup. No AWS credentials or cloud deployment are needed.
+Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher dashboard](http://127.0.0.1:8765/console/). Setup installs the project-local SAM CLI, builds the React app, downloads and checks the model weights, and pulls the Lambda base image. Keep networking available through first startup. No AWS credentials or cloud deployment are needed.
 
 ### Run the guided scenario
 
@@ -47,7 +47,7 @@ Open [the dispatcher dashboard](http://127.0.0.1:8765). Setup installs the proje
 
 ### Change who gets the warning
 
-Open **Analyze photo**. Try [the Delhi fog photograph](web/public/delhi.jpg) with an 85 m test reading. Set the carriageway to **South**, enter 100–220 m for the zone, rename B to **HR27**, and select it as the monitored receiver. Keep the default positions. This time the expected counts are **0 / 1 / 0**.
+Open **Analyze photo**. Try [the Delhi fog photograph](frontend/public/delhi.jpg) with an 85 m test reading. Set the carriageway to **South**, enter 100–220 m for the zone, rename B to **HR27**, and select it as the monitored receiver. Keep the default positions. This time the expected counts are **0 / 1 / 0**.
 
 [![Southbound inspection showing playback for HR27 instead of A](evidence/inspection.png)](evidence/inspection.png)
 
@@ -59,11 +59,12 @@ For independent inputs, use the [timestamped batch API](docs/inputs.md). Photo i
 
 | Component | Responsibility |
 | --- | --- |
-| [React · TypeScript · Vite](web/) | Interactive corridor, fleet inspection, browser audio and playback receipts |
-| [FastAPI · SQLite](replay/) | Session isolation, evidence pairing, expiry, atomic claims and audit export |
-| [PyTorch · SigLIP](vision/) | Local weather classification and a separate fallback matched to frame hashes |
-| [AWS SAM](infra/template.yaml) · [Python Lambda](policy/decision.py) | Freshness, direction, range and repeat-warning rules for each vehicle |
-| [OpenAPI](contracts/openapi.json) | Request contract and [generated TypeScript types](web/schema.ts) |
+| [Three.js story](frontend/src/story/) | Landing page at `/`: a scroll-driven WebGL walk through one fog decision |
+| [React · TypeScript · Vite](frontend/src/console/) | Dispatcher console at `/console/`: interactive corridor, fleet inspection, browser audio and playback receipts |
+| [FastAPI · SQLite](backend/replay/) | Session isolation, evidence pairing, expiry, atomic claims and audit export |
+| [PyTorch · SigLIP](backend/vision/) | Local weather classification and a separate fallback matched to frame hashes |
+| [AWS SAM](backend/infra/template.yaml) · [Python Lambda](backend/policy/decision.py) | Freshness, direction, range and repeat-warning rules for each vehicle |
+| [OpenAPI](contracts/openapi.json) | Request contract and [generated TypeScript types](frontend/src/console/schema.ts) |
 
 ### Warning lifecycle
 
@@ -88,9 +89,9 @@ The oldest observation sets the six-second deadline. Repeated captures cannot ex
 
 ```powershell
 .venv/Scripts/python -m pytest -q
-.venv/Scripts/python -m tools.schema --check
-npm --prefix web test
-npm --prefix web run build
+.venv/Scripts/python backend/tools/schema.py --check
+npm --prefix frontend test
+npm --prefix frontend run build
 ```
 
 <details>
@@ -106,9 +107,32 @@ With the stack running and Chrome installed, use a second PowerShell terminal. T
 .venv/Scripts/python tests/benchmark.py -n 20
 ```
 
-To follow SAM requests, run `Get-Content .local/sam-events.log -Tail 20 -Wait`. Depending on SAM version, function output can also appear in `.local/sam-output.log`. For frontend development, run `npm --prefix web run dev` while the backend is up.
+To follow SAM requests, run `Get-Content .local/sam-events.log -Tail 20 -Wait`. Depending on SAM version, function output can also appear in `.local/sam-output.log`. For frontend development, run `npm --prefix frontend run dev` while the backend is up.
 
 </details>
+
+## Repository layout
+
+```text
+frontend/            Vite app: story landing page (/) and dispatcher console (/console/)
+  index.html         story entry
+  console/index.html console entry
+  src/story/         Three.js scene, procedural trees, pixel snow
+  src/console/       React console, API client, generated schema types
+  public/            photos, audio, favicon, credits (served at /)
+backend/
+  replay/            FastAPI coordinator, SQLite store, replay engine
+  policy/            Lambda handler and pure decision rules
+  vision/            local SigLIP adapter and prediction manifest loader
+  infra/             AWS SAM template
+  scenarios/         NH-44 scenario and saved predictions
+  tools/             OpenAPI export and check
+  requirements.lock  pinned Python dependencies
+contracts/           OpenAPI contract shared by both sides
+tests/               pytest suites, browser and load checks
+evidence/            measured results, screenshots and the demo video
+docs/                architecture, API guide, team workflow, story notes
+```
 
 ## Team
 
@@ -117,4 +141,8 @@ To follow SAM requests, run `Get-Content .local/sam-events.log -Tail 20 -Wait`. 
 | [Aditya Goyal · @SynthReaper](https://github.com/SynthReaper) | Backend, AWS SAM and vision integration | Frontend |
 | [Jatin Pandey · @JayDev-27](https://github.com/JayDev-27) | Frontend, interaction design and video | Backend |
 
-[Team workflow](docs/team.md) · [Recording guide](docs/video.md) · [Image, model and audio credits](web/public/credits.txt)
+[Team workflow](docs/team.md) · [Recording guide](docs/video.md) · [Image, model and audio credits](frontend/public/credits.txt)
+
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
+
+Code is released under the MIT License. Photographs, audio and fonts keep the licences listed in the credits file.

@@ -9,10 +9,10 @@ def verify():
     with sync_playwright() as p:
         b = p.chromium.launch(channel="chrome")
         page = b.new_page(viewport={"width": 1440, "height": 1000})
-        page.goto("http://127.0.0.1:8765")
+        page.goto("http://127.0.0.1:8765/console/")
         page.get_by_text("Start replay").wait_for()
         page.get_by_text("Analyze photo").click()
-        page.locator("input[type=file]").set_input_files("web/public/delhi.jpg")
+        page.locator("input[type=file]").set_input_files("frontend/public/delhi.jpg")
         page.get_by_placeholder("Reading").fill("85")
         page.locator(".fields select").select_option("S")
         page.locator(".fields input").nth(1).fill("100")

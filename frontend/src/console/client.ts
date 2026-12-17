@@ -57,11 +57,20 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(path === "inputs" ? 8000 : 2000),
   });
+  // A static host answers /api with an HTML page: report that plainly instead of a JSON parse error.
+  if (!res.headers.get("content-type")?.includes("json"))
+    throw Error("Live replay needs the local Kohra backend (see README)");
   if (!res.ok) throw Error((await res.json()).detail || "Connection failed");
   return res.json();
 }
+type Scenario = { vehicles: Vehicle[]; zone: Zone };
+/** The scenario from the backend, or the static copy shipped with the site when no backend runs. */
 export const preview = () =>
-  api<{ vehicles: Vehicle[]; zone: Zone }>("scenario");
+  api<Scenario>("scenario").catch(() =>
+    fetch(import.meta.env.BASE_URL + "scenario.json").then(
+      (r) => r.json() as Promise<Scenario>,
+    ),
+  );
 export async function download(rid: string) {
   const data = await api("runs/" + rid + "/audit");
   const url = URL.createObjectURL(
@@ -75,7 +84,7 @@ export async function download(rid: string) {
 }
 export const health = () => api<{ vision: string; policy: string }>("health");
 export class Player {
-  audio = new Audio("/kohra.mp3");
+  audio = new Audio(import.meta.env.BASE_URL + "kohra.mp3");
   armed = false;
   block = false;
   guided = true;

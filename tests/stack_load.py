@@ -18,7 +18,7 @@ def check():
         observation=dict(
             sourceId="sample1",
             visibilityM=85,
-            image=base64.b64encode(Path("web/public/delhi.jpg").read_bytes()).decode(),
+            image=base64.b64encode(Path("frontend/public/delhi.jpg").read_bytes()).decode(),
             vehicles=[
                 dict(
                     id=f"unit{i}",
