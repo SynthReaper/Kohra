@@ -1,0 +1,404 @@
+import { memo, useState, useId } from "react";
+import { Plus, Minus, LocateFixed, Maximize2, Minimize2 } from "lucide-react";
+import type { Vehicle, Zone } from "./client";
+
+// A synthetic basemap. All geometry is in local route metres, never lat/lon.
+function terrain() {
+  let seed = 2729;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const towns = [
+    [93, 103],
+    [443, 385],
+    [724, 90],
+    [960, 249],
+    [240, 384],
+    [530, 117],
+  ];
+  return towns.map(([x, y], i) => (
+    <g
+      key={i}
+      transform={
+        "translate(" + x + " " + y + ") rotate(" + (i % 2 ? -30 : 21) + ")"
+      }
+    >
+      {Array.from({ length: 95 }, (_, k) => {
+        let a = (rand() - 0.5) * 205,
+          b = (rand() - 0.5) * 129;
+        return (
+          <rect
+            key={k}
+            x={a}
+            y={b}
+            width={rand() * 12 + 3}
+            height={rand() * 5 + 3}
+            fill={rand() > 0.6 ? "#344649" : "#283b3e"}
+            opacity={rand() * 0.6 + 0.22}
+          />
+        );
+      })}
+      {[-57, -33, 4, 26, 46].map((v) => (
+        <path
+          key={v}
+          d={"M-116 " + v + "h235"}
+          stroke="#3c4c50"
+          opacity=".5"
+          fill="none"
+        />
+      ))}
+    </g>
+  ));
+}
+const districts = terrain();
+const land = memo(function Land() {
+  return (
+    <>
+      <rect width="1000" height="460" fill="#101f25" />
+      <g fill="#172c2d" stroke="#27383a" strokeWidth="1" opacity=".75">
+        <path d="M0 0H521L367 121L194 98L136 208L0 168Z M0 240L179 263L340 460H0Z M550 460L718 250L1000 161V460Z" />
+        <path
+          fill="#1a3332"
+          d="M291 0L444 0L396 88L312 100L268 51Z M832 201L961 191L1000 291L1000 420L928 376Z M52 306L129 355L101 432H0V388Z"
+        />
+      </g>
+      <g stroke="#283b3f" fill="none" strokeWidth="1.2">
+        {Array.from({ length: 24 }, (_, i) => (
+          <path
+            key={i}
+            d={
+              "M" +
+              (i * 51 - 260) +
+              " 0l112 135 -47 54 199 324 M0 " +
+              (i * 29 - 188) +
+              "l285 -51 289 115 486 -72"
+            }
+          />
+        ))}
+      </g>
+      {districts}
+      <g fill="none" stroke="#37494d" strokeWidth="3">
+        <path d="M-20 162L148 108L254 149L372 18L388 -15 M120 460L113 373L56 252L116 102L100 0 M281 -10L311 108L412 186L414 338L527 500 M1000 385L771 294L636 343L500 331L446 353L313 267L201 230L-10 242 M722 -10L699 82L797 202L887 289L899 470 M318 469L424 390L517 404L631 372L693 384L798 350L1000 262" />
+        <path
+          stroke="#304044"
+          strokeWidth="6"
+          d="M485 -10L506 120Q516 191 566 215L695 306L791 460 M0 68L160 114L233 266Q258 322 257 480 M1000 173Q830 190 759 91L671 -5"
+        />
+        <path
+          stroke="#445457"
+          strokeWidth="1.3"
+          d="M485 -10L506 120Q516 191 566 215L695 306L791 460 M0 68L160 114L233 266Q258 322 257 480 M1000 173Q830 190 759 91L671 -5"
+        />
+        <path
+          stroke="#102126"
+          strokeWidth="32"
+          d="M138 -20Q390 110 389 140T594 329T684 490"
+        />
+        <path
+          stroke="#1d484e"
+          strokeWidth="23"
+          d="M138 -20Q390 110 389 140T594 329T684 490"
+        />
+        <path
+          stroke="#35616a"
+          strokeWidth="1"
+          d="M138 -20Q390 110 389 140T594 329T684 490"
+        />
+      </g>
+    </>
+  );
+});
+const Land = land;
+const y = (x: number) => 360 - 0.24 * x + 29 * Math.sin(x / 102);
+const heading = (x: number) =>
+  (Math.atan(-0.24 + (29 / 102) * Math.cos(x / 102)) * 180) / Math.PI;
+function road(a: number, b: number) {
+  let d = "M" + a + " " + y(a);
+  for (let x = a + 4; x < b; x += 4) d += " L" + x + " " + y(x);
+  return d + " L" + b + " " + y(b);
+}
+const path = road(-70, 1080);
+export function Corridor({
+  vehicles,
+  zone,
+  stale,
+  selected,
+  select,
+}: {
+  vehicles: Vehicle[];
+  zone: Zone;
+  stale: boolean;
+  selected: string;
+  select: (v: string) => void;
+}) {
+  const uid = useId().replaceAll(":", "");
+  const [zoom, setZoom] = useState(1),
+    [wide, enlarge] = useState(false);
+  const low = Math.min(zone.startM - 100, ...vehicles.map((v) => v.m)),
+    high = Math.max(zone.endM + 100, ...vehicles.map((v) => v.m));
+  const offset =
+    zone.id === "nh44-demo" && zone.startM === 1000 && low >= -80 && high < 1770
+      ? 0
+      : low;
+  const span = offset === 0 ? Math.max(1700, high) : high - low;
+  const project = (m: number) => 85 + ((m - offset) / span) * 830;
+  const left = project(zone.startM),
+    right = project(zone.endM),
+    middle = (left + right) / 2;
+  const center = project(
+    vehicles.find((v) => v.id === selected)?.m ?? zone.startM,
+  );
+  const width = 1000 / zoom,
+    height = 460 / zoom;
+  const bounds = [
+    Math.max(0, Math.min(1000 - width, center - width / 2)),
+    Math.max(0, Math.min(460 - height, y(center) - height / 2)),
+    width,
+    height,
+  ];
+  const amber = stale ? "#9baeb9" : "#ffbf54";
+  const visible =
+    vehicles.length <= 14
+      ? vehicles
+      : vehicles
+          .filter((v) => v.id !== selected)
+          .slice(0, 13)
+          .concat(vehicles.filter((v) => v.id === selected));
+  return (
+    <div className={"canvas" + (wide ? " enlarged" : "")}>
+      <svg
+        viewBox={bounds.join(" ")}
+        preserveAspectRatio="none"
+        className="road"
+        aria-label="Schematic corridor and vehicle positions"
+      >
+        <defs>
+          <linearGradient id={uid + "fade"} x2="0" y2="1">
+            <stop stopColor="#050f16" stopOpacity=".65" />
+            <stop offset=".35" stopOpacity="0" />
+            <stop offset=".7" stopOpacity="0" />
+            <stop offset="1" stopColor="#050f16" stopOpacity=".65" />
+          </linearGradient>
+          <radialGradient id={uid + "fog"}>
+            <stop stopColor="#dfede8" stopOpacity=".65" />
+            <stop offset="1" stopColor="#dedfd3" stopOpacity="0" />
+          </radialGradient>
+          <pattern
+            id={uid + "hatch"}
+            width="12"
+            height="12"
+            patternTransform="rotate(35)"
+            patternUnits="userSpaceOnUse"
+          >
+            <path d="M0 0V12" stroke={amber} strokeWidth="4" opacity=".65" />
+          </pattern>
+        </defs>
+        <Land />
+        <rect width="1000" height="460" fill={"url(#" + uid + "fade)"} />
+        <g fill="none">
+          {[
+            [50, "#0b1319"],
+            [45, "#536469"],
+            [42, "#263339"],
+            [4, "#0d191f"],
+          ].map(([w, col]) => (
+            <path key={w} d={path} stroke={String(col)} strokeWidth={w} />
+          ))}
+          <path
+            d={path}
+            stroke="#667475"
+            strokeWidth="1.3"
+            strokeDasharray="7 5"
+          />
+          <path
+            d={road(left, right)}
+            stroke={amber}
+            strokeWidth="48"
+            opacity=".25"
+          />
+          <path
+            d={road(left, right)}
+            stroke={"url(#" + uid + "hatch)"}
+            strokeWidth="44"
+          />
+          <path
+            d={road(left, right)}
+            stroke={amber}
+            strokeWidth="3"
+            transform={
+              "translate(0 " + (zone.direction === "N" ? 13 : -13) + ")"
+            }
+          />
+        </g>
+        {Array.from({ length: 12 }, (_, i) => 60 + i * 86).map((x) => (
+          <g
+            key={x}
+            transform={
+              "translate(" + x + " " + y(x) + ") rotate(" + heading(x) + ")"
+            }
+            stroke="#afbec2"
+            strokeWidth="2"
+            fill="none"
+            opacity=".62"
+          >
+            <path d="M-3 7l5 5-5 5 M3 -7l-5 -5 5 -5" />
+          </g>
+        ))}
+        <g
+          transform={
+            "translate(" +
+            middle +
+            " " +
+            y(middle) +
+            ") rotate(" +
+            heading(middle) +
+            ")"
+          }
+        >
+          {Array.from({ length: 45 }, (_, i) => (
+            <ellipse
+              key={i}
+              cx={Math.sin(i * 4.35) * (right - left) * 0.48}
+              cy={Math.cos(i * 8) * 40}
+              rx={48 + (i % 6) * 8}
+              ry={11 + (i % 5) * 6}
+              opacity=".42"
+              fill={"url(#" + uid + "fog)"}
+            />
+          ))}
+        </g>
+        {[left, right].map((x) => (
+          <g
+            key={x}
+            transform={
+              "translate(" + x + " " + y(x) + ") rotate(" + heading(x) + ")"
+            }
+            stroke={amber}
+          >
+            <path d="M0 -49V49" strokeDasharray="4 3" strokeWidth="2" />
+            <circle cy="-49" r="3" fill={amber} />
+            <circle cy="49" r="3" fill={amber} />
+          </g>
+        ))}
+        <g
+          transform={
+            "translate(" +
+            Math.min(902, Math.max(middle, 98)) +
+            " " +
+            Math.max(40, y(middle) - 90) +
+            ")"
+          }
+        >
+          <rect
+            x="-87"
+            y="-18"
+            width="174"
+            height="36"
+            rx="8"
+            stroke={amber}
+            fill="#1f2222"
+          />
+          <text
+            fill={amber}
+            fontWeight="800"
+            textAnchor="middle"
+            y="6"
+            fontSize="16"
+          >
+            {stale ? "Last zone" : "Fog zone"} ·{" "}
+            {Math.round(zone.endM - zone.startM)} m
+          </text>
+        </g>
+        {visible.map((v, i) => {
+          const x = project(v.m),
+            south = v.direction === "S",
+            cy = y(x) + (south ? -12 : 12),
+            h = south ? -71 : 71,
+            focus = selected === v.id,
+            col = focus ? "#ffbf54" : south ? "#78c6f5" : "#dce4ee";
+          return (
+            <g
+              key={v.id}
+              onClick={() => select(v.id)}
+              style={{ cursor: "pointer" }}
+              transform={"translate(" + x + " " + cy + ")"}
+            >
+              <g transform={"rotate(" + (heading(x) + (south ? 180 : 0)) + ")"}>
+                {focus && (
+                  <circle
+                    r="30"
+                    fill={col}
+                    fillOpacity=".12"
+                    stroke={col}
+                    strokeOpacity=".55"
+                  />
+                )}
+                <rect
+                  x="-21"
+                  y="-10"
+                  width="42"
+                  height="20"
+                  rx="4"
+                  fill="#091317"
+                />
+                <rect x="-19" y="-8" width="26" height="16" rx="2" fill={col} />
+                <path d="M9 -8H16L21 -4V4L16 8H9Z" fill={col} />
+                <path d="M15 -6L18 -4V4L15 6Z" fill="#0c222b" />
+                <path
+                  d="M-15 -4H3M-15 0H3M-15 4H3"
+                  stroke="#192834"
+                  opacity=".28"
+                />
+              </g>
+              {(vehicles.length < 6 || focus) && (
+                <>
+                  <path
+                    d={"M0 " + (south ? -15 : 15) + "V" + h}
+                    stroke={col}
+                    strokeWidth="1.5"
+                  />
+                  <rect
+                    x="-43"
+                    y={h - 16}
+                    width="86"
+                    height="32"
+                    rx="7"
+                    fill={focus ? col : "#0c1720"}
+                    stroke={col}
+                  />
+                  <text
+                    y={h + 5}
+                    fill={focus ? "#18130b" : col}
+                    fontSize="15"
+                    textAnchor="middle"
+                    fontWeight="850"
+                  >
+                    {v.id.length < 4 ? "Cab " + v.id : v.id.slice(0, 8)}
+                  </text>
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="maptools">
+        {[
+          [Plus, () => setZoom(Math.min(2.5, zoom + 0.5)), "Zoom in"],
+          [Minus, () => setZoom(Math.max(1, zoom - 0.5)), "Zoom out"],
+          [LocateFixed, () => setZoom(1), "Fit fleet"],
+          [wide ? Minimize2 : Maximize2, () => enlarge(!wide), "Expand map"],
+        ].map(([Icon, click, label]: any) => (
+          <button key={label} onClick={click} aria-label={label} title={label}>
+            <Icon />
+          </button>
+        ))}
+      </div>
+      <div className="mapfoot">
+        <span>← South</span>
+        <span>
+          {vehicles.length > 14 ? "14 of " + vehicles.length + " shown · " : ""}
+          Schematic · {zone.id}
+        </span>
+        <span>North →</span>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,289 @@
+import asyncio
+import json
+import os
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Literal
+
+import httpx
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from replay.engine import Run, database
+from replay.inputs import Input, Observation
+from vision.model import predict
+
+Path(".local").mkdir(exist_ok=True)
+db = database(os.getenv("KOHRA_DB", ".local/kohra.sqlite"))
+sessions = {}
+starts = {}
+MAX_SESSIONS = 32
+MAX_JOBS = 8
+tasks = set()
+vision = "warming"
+policy_status = "warming"
+
+
+def background(coro):
+    task = asyncio.create_task(coro)
+    tasks.add(task)
+    task.add_done_callback(tasks.discard)
+
+
+async def warm():
+    global vision
+    try:
+        await asyncio.to_thread(predict, "delhi", "local")
+        vision = "ready"
+    except Exception as e:
+        print("Local inference unavailable:", e)
+        vision = "unavailable"
+
+
+async def probe():
+    global policy_status
+    while True:
+        try:
+            async with httpx.AsyncClient(timeout=25, trust_env=False) as client:
+                resp = await client.post(
+                    "http://127.0.0.1:3011/evaluate", json={"probe": "kohra-ready"}
+                )
+                if resp.json() == {"ready": True}:
+                    policy_status = "ready"
+                    return
+        except (ValueError, httpx.HTTPError):
+            pass
+        policy_status = "offline"
+        await asyncio.sleep(4)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    background(warm())
+    background(probe())
+    yield
+
+
+app = FastAPI(title="Kohra", lifespan=lifespan)
+
+
+class Start(BaseModel):
+    requestId: str = Field(min_length=1, max_length=64)
+    mode: Literal["local", "saved"]
+    scene: Literal["fog", "mist", "highway"] = "fog"
+
+
+class Control(BaseModel):
+    commandId: str = Field(min_length=1, max_length=64)
+    action: Literal["release", "cut", "restore", "duplicate"]
+
+
+class Receipt(BaseModel):
+    kind: Literal["started", "ended", "blocked"]
+    latency: float | None = Field(None, ge=0, le=60000)
+
+
+@app.middleware("http")
+async def limit(request: Request, call_next):
+    if request.method == "POST":
+        size = request.headers.get("content-length", "")
+        if not size.isdecimal() or len(size) > 8 or int(size) > 6500000:
+            return JSONResponse(
+                {"detail": "Body missing or too large"}, status_code=413
+            )
+        if not 1 <= len(request.headers.get("x-session", "")) <= 100:
+            return JSONResponse({"detail": "Session required"}, status_code=400)
+    return await call_next(request)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    # Never echo a submitted photograph in a validation response.
+    err = exc.errors()[0]
+    return JSONResponse(
+        {"detail": str(err["loc"][-1]) + ": " + err["msg"]}, status_code=422
+    )
+
+
+def owner(session, rid=None):
+    run = sessions.get(session)
+    if not run or (rid and rid != run.id) or time.monotonic() - run.last_seen > 1800:
+        raise HTTPException(409, "Run expired or not owned by this session")
+    run.last_seen = time.monotonic()
+    return run
+
+
+def reserve(session):
+    for key, r in list(sessions.items()):
+        if time.monotonic() - r.last_seen > 1800:
+            sessions.pop(key)
+            starts.pop(key, None)
+    if (session not in sessions and len(sessions) >= MAX_SESSIONS) or len(
+        tasks
+    ) >= MAX_JOBS:
+        raise HTTPException(429, "Replay capacity reached. Retry later.")
+
+
+def dispatch(r, blob=None):
+    background(r.resolve(r.n, lambda: sessions.get(r.session) is r, blob=blob))
+
+
+def release(r):
+    reserve(r.session)
+    if r.release():
+        dispatch(r)
+
+
+@app.get("/api/health")
+async def health():
+    return {
+        "vision": vision,
+        "policy": policy_status,
+        "activeJobs": len(tasks),
+        "capacity": MAX_JOBS,
+    }
+
+
+@app.get("/api/scenario")
+async def preview():
+    from replay.engine import ZONE, fleet
+
+    return {"zone": ZONE, "vehicles": fleet(0)}
+
+
+def previous(session, request_id):
+    if policy_status != "ready":
+        raise HTTPException(503, "Waiting for local SAM")
+    if request_id in starts.get(session, {}):
+        return owner(session, starts[session][request_id]).snapshot()
+    reserve(session)
+
+
+def install(session, key, r):
+    sessions[session] = r
+    keys = starts.setdefault(session, {})
+    keys[key] = r.id
+    if len(keys) > 256:
+        keys.pop(next(iter(keys)))
+
+
+@app.post("/api/runs")
+async def start(data: Start, x_session: str = Header()):
+    prior = previous(x_session, data.requestId)
+    if prior:
+        return prior
+    if data.mode == "local" and vision != "ready":
+        raise HTTPException(409, "Local model is not ready")
+    r = Run(db, data.mode, x_session, data.scene)
+    install(x_session, data.requestId, r)
+    release(r)
+    return r.snapshot()
+
+
+def accept(r, obs):
+    try:
+        return r.ingest(obs, time.time_ns() // 1000000)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/inputs")
+async def inputs(data: Input, x_session: str = Header()):
+    prior = previous(x_session, data.requestId)
+    if prior:
+        return prior
+    if vision != "ready":
+        raise HTTPException(409, "Local model is not ready")
+    r = Run(db, "local", x_session, data.source)
+    r.monitor, r.zone = data.monitor, data.zone.model_dump()
+    blob = accept(r, data.observation)
+    install(x_session, data.requestId, r)
+    dispatch(r, blob)
+    return r.snapshot()
+
+
+@app.post("/api/runs/{rid}/observations")
+async def observation(rid: str, data: Observation, x_session: str = Header()):
+    r = owner(x_session, rid)
+    if r.scene != "stream":
+        raise HTTPException(409, "A stream is required")
+    reserve(x_session)
+    blob = accept(r, data)
+    if blob is not None:
+        dispatch(r, blob)
+    return r.snapshot()
+
+
+@app.get("/api/runs/{rid}/audit")
+async def audit(rid: str, x_session: str = Header()):
+    r = owner(x_session, rid)
+    result = []
+    for row in db.execute(
+        "SELECT n,input,output FROM samples WHERE run=? ORDER BY n DESC LIMIT 100",
+        (rid,),
+    ):
+        result.append(
+            {
+                "sample": row[0],
+                "input": json.loads(row[1]),
+                "output": json.loads(row[2]) if row[2] else None,
+            }
+        )
+    return {
+        "run": rid,
+        "mode": r.mode,
+        "scene": r.scene,
+        "snapshot": r.snapshot(),
+        "recentSamples": result,
+    }
+
+
+@app.get("/api/runs/{rid}/snapshot")
+async def snapshot(rid: str, x_session: str = Header()):
+    return owner(x_session, rid).snapshot()
+
+
+@app.post("/api/runs/{rid}/controls")
+async def control(rid: str, data: Control, x_session: str = Header()):
+    r = owner(x_session, rid)
+    if r.input_tracks is not None:
+        raise HTTPException(409, "Only available during replay")
+    if len(r.commands) >= 2000:
+        raise HTTPException(409, "Restart this replay")
+    if data.commandId in r.commands:
+        return r.snapshot()
+    if data.action in ("release", "restore"):
+        reserve(x_session)
+    r.commands.add(data.commandId)
+    if data.action == "release":
+        release(r)
+    elif data.action == "duplicate":
+        r.duplicate()
+    else:
+        r.feed = data.action == "restore"
+        r.log("Feed restored" if r.feed else "Evidence feed disconnected")
+        if r.feed:
+            release(r)
+    return r.snapshot()
+
+
+@app.post("/api/warnings/{key}/claim")
+async def claim(key: str, x_session: str = Header()):
+    result = owner(x_session).claim(key)
+    if not result:
+        raise HTTPException(409, "Already claimed or ineligible")
+    return result
+
+
+@app.post("/api/warnings/{key}/receipts")
+async def receipt(key: str, data: Receipt, x_session: str = Header()):
+    if not owner(x_session).receipt(key, data.kind, data.latency):
+        raise HTTPException(409, "Invalid receipt")
+    return {"accepted": True}
+
+
+app.mount("/", StaticFiles(directory="web/dist", html=True, check_dir=False))

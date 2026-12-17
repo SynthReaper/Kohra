@@ -1,0 +1,14 @@
+docs_pvt/
+.venv/
+.sam/
+.local/
+.aws-sam/
+.env*
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.sqlite*
+test-results/
+.ruff_cache/

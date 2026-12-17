@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="315" viewBox="0 0 1200 315" role="img">
+<title>Evidence and delivery timeline</title>
+<defs>
+  <linearGradient id="bg" x2="1" y2=".35"><stop stop-color="#101821"/><stop offset="1" stop-color="#152931"/></linearGradient>
+  <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#9ac7d6" opacity=".07"/></pattern>
+  <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path fill="#8ba7ba" d="M0 0L10 5 0 10z"/></marker>
+</defs>
+<rect width="1200" height="315" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="315" rx="18" fill="url(#grid)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#eff6fc">
+<text x="36" y="48" font-size="18" font-weight="600" fill="#b2c6d4">EVIDENCE AND DELIVERY</text>
+<path d="M62 109H1134" stroke="#607889" stroke-width="3"/>
+<g transform="translate(38 0)"><circle cx="24" cy="109" r="24" fill="#10212b" stroke="#b2c6d4" stroke-width="2"/><text x="12" y="116" font-size="20" font-weight="600" fill="#b2c6d4">01</text><text x="0" y="175" font-size="24" font-weight="600" fill="#b2c6d4">Conflict</text><text x="0" y="211" font-size="18" font-weight="400" fill="#b2c6d4">AI flags fog.</text><text x="0" y="239" font-size="18" font-weight="400" fill="#b2c6d4">Sensor reports 800 m.</text><text x="0" y="267" font-size="18" font-weight="400" fill="#b2c6d4">No audio.</text></g>
+<g transform="translate(270 0)"><circle cx="24" cy="109" r="24" fill="#10212b" stroke="#ffc05a" stroke-width="2"/><text x="12" y="116" font-size="20" font-weight="600" fill="#ffc05a">02</text><text x="0" y="175" font-size="24" font-weight="600" fill="#ffc05a">Confirmation</text><text x="0" y="211" font-size="18" font-weight="400" fill="#b2c6d4">New pair at 100 m.</text><text x="0" y="239" font-size="18" font-weight="400" fill="#b2c6d4">Cab A claims once.</text><text x="0" y="267" font-size="18" font-weight="400" fill="#b2c6d4">Playback starts.</text></g>
+<g transform="translate(502 0)"><circle cx="24" cy="109" r="24" fill="#10212b" stroke="#75dcc5" stroke-width="2"/><text x="12" y="116" font-size="20" font-weight="600" fill="#75dcc5">03</text><text x="0" y="175" font-size="24" font-weight="600" fill="#75dcc5">Duplicate</text><text x="0" y="211" font-size="18" font-weight="400" fill="#b2c6d4">Same capture ID.</text><text x="0" y="239" font-size="18" font-weight="400" fill="#b2c6d4">No extra playback.</text><text x="0" y="267" font-size="18" font-weight="400" fill="#b2c6d4">Clock unchanged.</text></g>
+<g transform="translate(734 0)"><circle cx="24" cy="109" r="24" fill="#10212b" stroke="#ffab9e" stroke-width="2"/><text x="12" y="116" font-size="20" font-weight="600" fill="#ffab9e">04</text><text x="0" y="175" font-size="24" font-weight="600" fill="#ffab9e">Expiry</text><text x="0" y="211" font-size="18" font-weight="400" fill="#b2c6d4">At six seconds old,</text><text x="0" y="239" font-size="18" font-weight="400" fill="#b2c6d4">the pair expires.</text><text x="0" y="267" font-size="18" font-weight="400" fill="#b2c6d4">Status is Unknown.</text></g>
+<g transform="translate(966 0)"><circle cx="24" cy="109" r="24" fill="#10212b" stroke="#75dcc5" stroke-width="2"/><text x="12" y="116" font-size="20" font-weight="600" fill="#75dcc5">05</text><text x="0" y="175" font-size="24" font-weight="600" fill="#75dcc5">Recovery</text><text x="0" y="211" font-size="18" font-weight="400" fill="#b2c6d4">Fresh pair, same run.</text><text x="0" y="239" font-size="18" font-weight="400" fill="#b2c6d4">Cab A stays at</text><text x="0" y="267" font-size="18" font-weight="400" fill="#b2c6d4">one playback.</text></g>
+</g>
+</svg>

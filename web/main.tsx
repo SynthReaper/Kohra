@@ -1,0 +1,815 @@
+import { useEffect, useState, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  CloudFog,
+  Radio,
+  Volume2,
+  Play,
+  RotateCcw,
+  Truck,
+  Camera,
+  History,
+  Route,
+  Copy,
+  Unplug,
+  PlugZap,
+  ShieldCheck,
+  Settings2,
+  X,
+  ChevronRight,
+  Activity,
+  ArrowUpRight,
+  ArrowDownLeft,
+} from "lucide-react";
+import "@fontsource-variable/manrope";
+import "@fontsource/ibm-plex-mono/500.css";
+import { Inspect } from "./Inspect";
+import {
+  Map as MapIcon,
+  ScanLine,
+  Download,
+  Maximize2,
+  Clock3,
+  Eye,
+  VolumeX,
+} from "lucide-react";
+import {
+  Player,
+  health,
+  preview,
+  download,
+  type Vehicle,
+  type Input,
+  type Settings,
+  type Snapshot,
+} from "./client";
+import { Corridor } from "./Corridor";
+import "./style.css";
+const reasons: Record<string, string> = {
+  APPROACHING: "Approaching fog",
+  OPPOSITE_DIRECTION: "Opposite direction",
+  PASSED_ZONE: "Past the zone",
+  CONFLICT: "Conflicting readings",
+  ALREADY_ISSUED: "Already warned",
+  NO_CONFIRMED_FOG: "No confirmed fog",
+  UNKNOWN: "Uncertain evidence",
+  IN_ZONE: "Inside zone",
+};
+const statuses: Record<string, string> = {
+  CONFIRMED: "Dense fog",
+  CONFLICT: "Conflicting readings",
+  UNKNOWN: "Unknown",
+  PENDING: "Checking evidence",
+  NO_CONFIRMED_FOG: "No confirmed fog",
+  READY: "Ready to replay",
+};
+const stamp = (ms: number) =>
+  String(Math.floor(ms / 60000)).padStart(2, "0") +
+  ":" +
+  String(Math.floor(ms / 1000) % 60).padStart(2, "0") +
+  "." +
+  String(Math.floor((ms % 1000) / 100));
+const scenes = {
+  fog: "Fog event",
+  highway: "Clear image",
+  mist: "Uncertain image",
+};
+function App() {
+  const [s, set] = useState<Snapshot>(),
+    [age, setAge] = useState(0),
+    [err, error] = useState(""),
+    [model, setModel] = useState("warming"),
+    [sam, policy] = useState("warming");
+  const [mode, setMode] = useState<Settings["mode"]>("local"),
+    [scene, setScene] = useState<keyof typeof scenes>("fog");
+  const [armed, arm] = useState(false),
+    [guided, guide] = useState(true),
+    [block, deny] = useState(false),
+    [busy, wait] = useState(false);
+  const [panel, show] = useState(""),
+    dialog = useRef<HTMLDialogElement>(null);
+  const [p] = useState(
+    () =>
+      new Player((v, a) => {
+        set(v);
+        setAge(a);
+      }, error),
+  );
+  useEffect(() => {
+    const id = setInterval(() => void p.tick(), 200);
+    const check = () =>
+      health()
+        .then((h) => {
+          setModel(h.vision);
+          policy(h.policy);
+        })
+        .catch(() => {
+          setModel("offline");
+          policy("offline");
+        });
+    void check();
+    const timer = setInterval(check, 3500);
+    return () => {
+      clearInterval(timer);
+      clearInterval(id);
+      p.stop();
+    };
+  }, [p]);
+  useEffect(() => {
+    if (panel) dialog.current?.showModal();
+    else dialog.current?.close();
+  }, [panel]);
+  const stale = !!s && (s.nowMs - s.capturedMs + age >= 6000 || age >= 2000);
+  const last = s?.events.find((e) => e.message.endsWith("· CONFIRMED"));
+  const status = stale ? "UNKNOWN" : (s?.status ?? "READY");
+  const w = s?.warnings[0];
+  const active = !!s && !p.stopped;
+  const start = async () => {
+    wait(true);
+    error("");
+    try {
+      if (!p.armed) await p.arm();
+      arm(true);
+      p.stop();
+      p.guided = guided;
+      p.block = block;
+      set(undefined);
+      await p.start({ mode, scene });
+    } catch (e) {
+      error(String(e));
+    } finally {
+      wait(false);
+    }
+  };
+  const toggle = () => {
+    if (s) {
+      p.guided = false;
+      guide(false);
+      void p.control(s.feed ? "cut" : "restore").catch((e) => error(String(e)));
+    }
+  };
+  const frame = s?.frame ?? (scene === "fog" ? "delhi" : scene);
+  const disabled =
+    busy || sam !== "ready" || (mode === "local" && model !== "ready");
+  const elapsed = s ? Math.min(6000, s.nowMs - s.capturedMs + age) : 0;
+  const [base, load] = useState<Awaited<ReturnType<typeof preview>>>();
+  useEffect(() => {
+    preview()
+      .then(load)
+      .catch((e) => error(String(e)));
+  }, []);
+  const [selected, select] = useState(""),
+    [inputPhoto, photo] = useState(""),
+    [query, filter] = useState("");
+  const vehicles = s?.vehicles ?? base?.vehicles ?? [],
+    zone = s?.zone ?? base?.zone;
+  const inspection = s?.scene === "inspection";
+  const focus =
+    vehicles.find((v) => v.id === selected) ??
+    vehicles.find((v) => v.id === s?.monitor) ??
+    vehicles[0];
+  const warn = s?.warnings.find((w) => w.cab === s.monitor);
+  const decisions = new Map(s?.decisions.map((r) => [r.vehicle, r]));
+  const receipts = new Map(s?.warnings.map((w) => [w.cab, w]));
+  const dist = (v: Vehicle) =>
+    !zone ? 0 : zone.direction === "N" ? zone.startM - v.m : v.m - zone.endM;
+  const title = inspection ? "Photo inspection" : "Panipat corridor";
+  async function analyze(input: Input, url: string) {
+    if (model !== "ready") {
+      error("Local inference is unavailable");
+      show("");
+      return;
+    }
+    wait(true);
+    error("");
+    try {
+      if (!p.armed) await p.arm();
+      arm(true);
+      p.stop();
+      p.guided = false;
+      p.block = false;
+      set(undefined);
+      await p.start({ mode: "local", scene: "fog" }, input);
+      photo(url);
+      select(input.monitor);
+      filter("");
+      show("");
+    } catch (e) {
+      error(String(e));
+      show("");
+    } finally {
+      wait(false);
+    }
+  }
+  const trace = () => s && download(s.id).catch((e) => error(String(e)));
+  return (
+    <>
+      <header>
+        <div className="wrap nav">
+          <div className="brand">
+            <svg viewBox="0 0 44 40" width="40" height="38" aria-hidden>
+              <path
+                fill="currentColor"
+                d="M2 34L17 5h7L9 34zm11 0L28 5h14L24 21l9 13h-9l-5-8-4 8z"
+              />
+              <path
+                stroke="currentColor"
+                strokeWidth="3"
+                d="M32 20h11m-8 6h7"
+              />
+            </svg>
+            Kohra
+          </div>
+          <div className="navtabs">
+            <span>
+              <MapIcon />
+              Dispatch
+            </span>
+            <button className="plain" onClick={() => show("Event log")}>
+              <History />
+              Event log
+            </button>
+          </div>
+          <div className="spacer" />
+          <button
+            className="upload"
+            onClick={() => show("Analyze a road image")}
+            disabled={!base || busy || sam !== "ready"}
+          >
+            <ScanLine />
+            Analyze photo
+          </button>
+          <button
+            title="Replay settings"
+            aria-label="Replay settings"
+            className="icon"
+            onClick={() => show("Replay settings")}
+          >
+            <Settings2 />
+          </button>
+        </div>
+      </header>
+      <main className="wrap">
+        <div className="heading">
+          <div>
+            <div className="kicker">
+              <span className="shield">NH 44</span> Haryana <ChevronRight />{" "}
+              {inspection ? "Custom inputs" : "Fleet replay"}
+            </div>
+            <h1>{title}</h1>
+          </div>
+          <div className="buttons">
+            <button
+              disabled={active || armed}
+              onClick={() =>
+                p
+                  .arm()
+                  .then(() => arm(true))
+                  .catch(() =>
+                    error("Audio blocked. Allow playback and retry."),
+                  )
+              }
+            >
+              <Volume2 />
+              {armed ? "Audio enabled" : "Enable audio"}
+            </button>
+            <button
+              className="primary"
+              disabled={disabled}
+              onClick={() => {
+                select("");
+                filter("");
+                void start();
+              }}
+            >
+              {s && !inspection ? <RotateCcw /> : <Play fill="currentColor" />}
+              {busy
+                ? "Starting…"
+                : disabled
+                  ? sam !== "ready"
+                    ? "SAM " + sam
+                    : "Model " + model
+                  : s && !inspection
+                    ? "Restart replay"
+                    : "Start replay"}
+            </button>
+          </div>
+        </div>
+        {err && (
+          <div role="alert">
+            {err}
+            <button onClick={() => error("")}>Dismiss</button>
+          </div>
+        )}
+        <div className="upper">
+          <section className="map">
+            <div className="bar">
+              <h2>
+                <Route />
+                Corridor view
+              </h2>
+              <span className="rule" />
+              <span className="hint">{vehicles.length} vehicles</span>
+              <span className="spacer" />
+              <span role="status" className={"status " + status}>
+                {statuses[status]}
+              </span>
+            </div>
+            {zone && (
+              <Corridor
+                vehicles={vehicles}
+                zone={zone}
+                stale={status === "UNKNOWN"}
+                selected={focus?.id}
+                select={select}
+              />
+            )}
+            <div className="controls">
+              <span className="timer">
+                <Activity />
+                {stamp(s?.nowMs ?? 0)}
+              </span>
+              <div className="spacer" />
+              {inspection ? (
+                <button onClick={trace}>
+                  <Download />
+                  Export analysis
+                </button>
+              ) : (
+                <>
+                  <button
+                    disabled={!s?.decisions.length}
+                    onClick={() =>
+                      p.control("duplicate").catch((e) => error(String(e)))
+                    }
+                  >
+                    <Copy />
+                    Duplicate{s?.duplicates ? " · " + s.duplicates : ""}
+                  </button>
+                  <button disabled={!s} onClick={toggle}>
+                    {s?.feed === false ? <PlugZap /> : <Unplug />}
+                    {s?.feed === false ? "Restore feed" : "Cut feed"}
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+          <section className="evidence">
+            <div className="bar">
+              <h2>
+                <Camera />
+                Evidence
+              </h2>
+              <span className="spacer" />
+              <small>
+                {s ? "S" + String(s.sample).padStart(2, "0") : "PREVIEW"}
+              </small>
+            </div>
+            <button
+              className="photo"
+              onClick={() => show("Camera evidence")}
+              aria-label="Inspect camera image"
+            >
+              <img
+                key={frame}
+                src={inspection ? inputPhoto : "/" + frame + ".jpg"}
+                alt="Source road scene"
+              />
+              <span>
+                {inspection
+                  ? "Uploaded image"
+                  : "Recorded still · " +
+                    (frame === "mist"
+                      ? "Sri Lanka"
+                      : frame === "highway"
+                        ? "Delhi–Gurgaon"
+                        : "Delhi")}
+              </span>
+              <Maximize2 />
+            </button>
+            <div className="facts">
+              <div>
+                <span>
+                  <ScanLine />
+                  {(s?.mode ?? mode) === "local" ? "Local AI" : "Saved AI"}
+                </span>
+                <b>
+                  {s?.camera
+                    ? s.camera.score < 0.6
+                      ? "Uncertain"
+                      : s.camera.label +
+                        " · " +
+                        (s.camera.score * 100).toFixed(1) +
+                        "%"
+                    : "Awaiting frame"}
+                </b>
+              </div>
+              <div>
+                <span>
+                  <Eye />
+                  {inspection ? "Input visibility" : "Simulated visibility"}
+                </span>
+                <b>{s ? s.visibility + " m" : "—"}</b>
+              </div>
+              <div>
+                <span>
+                  <Clock3 />
+                  {stale && s?.lastConfirmed != null
+                    ? "Last confirmed"
+                    : "Capture / AI arrival"}
+                </span>
+                <b>
+                  {stale && s?.lastConfirmed != null
+                    ? stamp(s.lastConfirmed)
+                    : s
+                      ? stamp(s.capturedMs) +
+                        " / " +
+                        (s.arrivedMs !== null ? stamp(s.arrivedMs) : "…")
+                      : "—"}
+                </b>
+              </div>
+              <div>
+                <span>
+                  <Radio />
+                  {s?.feed === false ? "Feed offline" : "Evidence age"}
+                </span>
+                <b>
+                  {!s
+                    ? "—"
+                    : stale
+                      ? "Expired or offline"
+                      : (elapsed / 1000).toFixed(1) + " / 6 s"}
+                </b>
+              </div>
+              <progress max={6000} value={elapsed} />
+            </div>
+          </section>
+        </div>
+        <section className="fleet">
+          <div className="bar">
+            <h2>
+              <Truck />
+              Vehicle decisions
+            </h2>
+            <span className="spacer" />
+            {vehicles.length > 5 && (
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => filter(e.target.value)}
+                placeholder="Find vehicle"
+                aria-label="Find vehicle"
+              />
+            )}
+            {s?.decisions.length ? (
+              <button
+                className="plain trace"
+                onClick={() => show("Lambda decision")}
+              >
+                AWS SAM · Lambda <ChevronRight />
+              </button>
+            ) : (
+              <span className="hint">
+                {s?.error ?? (inspection ? "Evaluating" : "Simulated fleet")}
+              </span>
+            )}
+            {s && (
+              <button
+                className="plain"
+                title="Export audit JSON"
+                aria-label="Export audit JSON"
+                onClick={trace}
+              >
+                <Download />
+              </button>
+            )}
+          </div>
+          <div className="line labels">
+            <span>Vehicle</span>
+            <span>Direction</span>
+            <span>Position</span>
+            <span>Decision</span>
+            <span>Playback</span>
+            <span>Plays</span>
+          </div>
+          <div className="fleetrows">
+            {vehicles
+              .filter((v) => v.id.toLowerCase().includes(query.toLowerCase()))
+              .map((v) => {
+                const rec = receipts.get(v.id),
+                  r = decisions.get(v.id),
+                  played = rec?.started != null,
+                  d = dist(v);
+                const reason = r
+                  ? (reasons[r.reason] ??
+                    r.reason.replaceAll("_", " ").toLowerCase())
+                  : s
+                    ? s.error
+                      ? "Unavailable"
+                      : "Evaluating…"
+                    : v.direction !== zone?.direction
+                      ? "Opposite direction"
+                      : d > 0
+                        ? "Approaching zone"
+                        : "Past the zone";
+                const pos =
+                  zone && v.m >= zone.startM && v.m <= zone.endM
+                    ? "Inside zone"
+                    : Math.round(
+                        Math.min(
+                          Math.abs(v.m - zone!.startM),
+                          Math.abs(v.m - zone!.endM),
+                        ),
+                      ) +
+                      " m " +
+                      (v.direction !== zone?.direction
+                        ? "away"
+                        : d > 0
+                          ? "ahead"
+                          : "past");
+                return (
+                  <button
+                    key={v.id}
+                    className={
+                      "line row " + (focus.id === v.id ? "selected" : "")
+                    }
+                    onClick={() => {
+                      select(v.id);
+                      show("Vehicle details");
+                    }}
+                  >
+                    <strong>
+                      <i
+                        className={
+                          "cab " + (v.direction === "S" ? "south" : "")
+                        }
+                      >
+                        <Truck />
+                      </i>
+                      Cab {v.id}
+                    </strong>
+                    <span>
+                      {v.direction === "N" ? (
+                        <ArrowUpRight />
+                      ) : (
+                        <ArrowDownLeft />
+                      )}
+                      {v.direction === "N" ? "North" : "South"}
+                    </span>
+                    <span>{pos}</span>
+                    <span
+                      className={r?.action === "WARN" && !stale ? "accent" : ""}
+                    >
+                      {stale
+                        ? "Last · "
+                        : r
+                          ? r.action === "WARN"
+                            ? "Warn · "
+                            : "Suppress · "
+                          : ""}
+                      {reason}
+                    </span>
+                    <span
+                      className={
+                        played ? "ok" : rec?.blocked != null ? "red" : ""
+                      }
+                    >
+                      {played ? <Volume2 /> : <VolumeX />}
+                      {played
+                        ? rec?.ended != null
+                          ? "Completed"
+                          : "Started"
+                        : rec?.blocked != null
+                          ? "Blocked"
+                          : rec
+                            ? s?.monitor === v.id
+                              ? "Unconfirmed"
+                              : "Unmonitored"
+                            : "Silent"}
+                    </span>
+                    <b>{played ? 1 : 0}</b>
+                  </button>
+                );
+              })}
+          </div>
+          {warn && (
+            <div className="metrics">
+              <ShieldCheck />
+              <b>
+                {warn.started != null
+                  ? "Aage ghana kohra hai. · Dense fog ahead"
+                  : warn.blocked != null
+                    ? "Audio blocked"
+                    : "Awaiting playback receipt"}
+              </b>
+              <span>
+                Input to playback{" "}
+                <b>{warn.latency != null ? warn.latency + " ms" : "—"}</b>
+              </span>
+              <span>
+                Estimated lead{" "}
+                <b>{warn.lead != null ? warn.lead + " s" : "—"}</b>
+              </span>
+            </div>
+          )}
+        </section>
+        <footer>
+          <span>
+            <Activity />
+            {inspection
+              ? "Photo inspection · simulated motion"
+              : guided
+                ? "Guided replay · automatic duplicate and feed cut"
+                : "Manual replay controls"}{" "}
+            ·{" "}
+            {(s?.mode ?? mode) === "local"
+              ? "Local inference"
+              : "Saved predictions"}
+          </span>
+          <button className="plain" onClick={() => show("Sources and limits")}>
+            Sources & limits <ChevronRight />
+          </button>
+        </footer>
+      </main>
+      <dialog
+        className={panel === "Analyze a road image" ? "large" : ""}
+        ref={dialog}
+        onCancel={() => show("")}
+      >
+        <div className="bar">
+          <h2>{panel}</h2>
+          <span className="spacer" />
+          <button className="icon" onClick={() => show("")} aria-label="Close">
+            <X />
+          </button>
+        </div>
+        {panel === "Analyze a road image" && base ? (
+          <Inspect {...base} start={analyze} busy={busy} />
+        ) : panel === "Camera evidence" ? (
+          <div className="options">
+            <img
+              width="100%"
+              alt="Camera source"
+              src={inspection ? inputPhoto : "/" + frame + ".jpg"}
+            />
+            <p>
+              {s?.camera
+                ? s.camera.label +
+                  " · " +
+                  (s.camera.score * 100).toFixed(2) +
+                  "% · " +
+                  s.camera.durationMs +
+                  " ms"
+                : "No model result yet"}
+            </p>
+            <p>
+              Fog and haze share a label. Only the independent reading supplies
+              visibility in metres.
+            </p>
+          </div>
+        ) : panel === "Vehicle details" && focus ? (
+          <div className="options">
+            <h3>
+              Cab {focus.id} ·{" "}
+              {focus.direction === "N" ? "Northbound" : "Southbound"}
+            </h3>
+            <p>
+              Position {focus.m} m · Speed {focus.speedMps} m/s
+            </p>
+            <p>
+              {decisions.get(focus.id)?.reason.replaceAll("_", " ") ??
+                "Awaiting a decision"}
+            </p>
+            <p>
+              {focus.id === (s?.monitor ?? "A")
+                ? "Audio is monitored by this browser."
+                : "This vehicle has no audio receiver on this browser."}
+            </p>
+            {s && <button onClick={trace}>Export audit JSON</button>}
+          </div>
+        ) : panel === "Lambda decision" && s ? (
+          <div className="options">
+            <small>POST /evaluate · SAM LOCAL</small>
+            <h3>
+              Run {s.id} · S{String(s.sample).padStart(2, "0")}
+            </h3>
+            <p>
+              {zone?.direction === "N" ? "Northbound" : "Southbound"} ·{" "}
+              {s.visibility} m · {s.camera?.label} ·{" "}
+              {s.mode === "local" ? "Local inference" : "Saved predictions"}
+            </p>
+            <p>
+              {s.mode === "local" ? "Model time" : "Lookup time"}{" "}
+              {s.camera?.durationMs} ms
+            </p>
+            {s.decisions.map((row) => (
+              <p key={row.vehicle}>
+                Cab {row.vehicle} · <b>{row.action}</b>
+                <br />
+                <time>{row.reason}</time>
+              </p>
+            ))}
+            {s.decisions.length === 0 && (
+              <p>Waiting for this sample’s decision.</p>
+            )}
+            <p>
+              Historical decisions stay visible after the evidence expires. Only
+              a separate browser receipt confirms playback.
+            </p>
+          </div>
+        ) : panel === "Replay settings" ? (
+          <div className="options">
+            <label>
+              Inference mode
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value as Settings["mode"])}
+                disabled={active}
+              >
+                <option value="local">Local inference · {model}</option>
+                <option value="saved">Saved predictions</option>
+              </select>
+            </label>
+            <label>
+              Scenario
+              <select
+                disabled={active}
+                value={scene}
+                onChange={(e) =>
+                  setScene(e.target.value as keyof typeof scenes)
+                }
+              >
+                {Object.entries(scenes).map(([k, v]) => (
+                  <option value={k} key={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <input
+                disabled={active}
+                type="checkbox"
+                checked={guided}
+                onChange={() => guide(!guided)}
+              />
+              Automatically duplicate and cut the feed
+            </label>
+            <label>
+              <input
+                disabled={active}
+                type="checkbox"
+                checked={block}
+                onChange={() => deny(!block)}
+              />
+              Simulate blocked audio
+            </label>
+            {active && (
+              <button
+                onClick={() => {
+                  p.stop();
+                  p.state = undefined;
+                  set(undefined);
+                  error("");
+                }}
+              >
+                End replay to change settings
+              </button>
+            )}
+            <p>
+              Audio is armed on start. Only the approaching cab should play a
+              warning. Restore the feed after expiry to check for repeats.
+            </p>
+          </div>
+        ) : panel === "Event log" ? (
+          <div className="options">
+            <small>{s?.id ?? "NO ACTIVE RUN"}</small>
+            {s?.events.map((e, i) => (
+              <p key={i}>
+                <time>{stamp(e.ms)}</time> {e.message}
+              </p>
+            )) ?? <p>Start a replay to see decisions here.</p>}
+          </div>
+        ) : (
+          <div className="options">
+            <p>
+              Research prototype. Replay positions and readings are simulated.
+              Photo inspection uses operator inputs. Photos illustrate
+              conditions and are not NH-44 camera footage. The model combines
+              fog and haze. Playback confirmation does not prove a person heard
+              the clip.
+            </p>
+            <p>
+              Coverage applies only to the northbound carriageway. A missing
+              warning never means the road is clear.
+            </p>
+            <a href="/credits.txt" target="_blank">
+              Photo credits, licences and model
+            </a>
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

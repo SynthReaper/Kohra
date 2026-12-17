@@ -1,0 +1,32 @@
+Kohra · Replay sources
+
+These are unmodified illustrative stills. The simulated road location is not the
+location of these photographs. Display cropping is for the dashboard only.
+
+delhi.jpg · Press Information Bureau, Government of India, 27 December 2010.
+Cold wave and dense fog disturbed the routine life in Delhi on December 27, 2010.
+https://commons.wikimedia.org/wiki/File:Cold_wave_and_dense_fog_disturbed_the_routine_life_in_Delhi_on_December_27,_2010._Picture_shows_traffic_out_of_the_gear_under_the_visibility_almost_nil.jpg
+Government Open Data License – India
+https://data.gov.in/government-open-data-license-india
+No endorsement or affiliation is implied.
+
+dawn.jpg · Dense Fog at Delhi · Titli89
+https://commons.wikimedia.org/wiki/File:Dense_Fog_at_Delhi.jpg
+CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+
+mist.jpg · Road with fog · බිඟුවා
+https://commons.wikimedia.org/wiki/File:Road_with_fog.JPG
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+
+highway.jpg · Delhi-Gurgaon Expressway · vm2827
+https://commons.wikimedia.org/wiki/File:Delhi-Gurgaon_Expressway.jpg
+CC BY 2.0 https://creativecommons.org/licenses/by/2.0/
+
+Weather Image Classification · prithivMLmods · Apache-2.0 model card
+https://huggingface.co/prithivMLmods/Weather-Image-Classification
+SigLIP-based weather classification, local inference or stored model outputs.
+A score is not calibrated confidence or a visibility measurement.
+
+kohra.mp3 · Synthesized Hindi text “आगे घना कोहरा है।” using gTTS.
+Manrope and IBM Plex Mono via Fontsource · SIL Open Font License.
+Icons via Lucide · ISC and MIT. See dependency licences.
