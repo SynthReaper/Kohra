@@ -31,7 +31,7 @@ function terrain() {
             y={b}
             width={rand() * 12 + 3}
             height={rand() * 5 + 3}
-            fill={rand() > 0.6 ? "#344649" : "#283b3e"}
+            fill={rand() > 0.6 ? "#c6d6e5" : "#d3e1ed"}
             opacity={rand() * 0.6 + 0.22}
           />
         );
@@ -40,8 +40,8 @@ function terrain() {
         <path
           key={v}
           d={"M-116 " + v + "h235"}
-          stroke="#3c4c50"
-          opacity=".5"
+          stroke="#c3d3e2"
+          opacity=".7"
           fill="none"
         />
       ))}
@@ -52,15 +52,15 @@ const districts = terrain();
 const land = memo(function Land() {
   return (
     <>
-      <rect width="1000" height="460" fill="#101f25" />
-      <g fill="#172c2d" stroke="#27383a" strokeWidth="1" opacity=".75">
+      <rect width="1000" height="460" fill="#eaf2f9" />
+      <g fill="#dde9f3" stroke="#cddbe8" strokeWidth="1" opacity=".9">
         <path d="M0 0H521L367 121L194 98L136 208L0 168Z M0 240L179 263L340 460H0Z M550 460L718 250L1000 161V460Z" />
         <path
-          fill="#1a3332"
+          fill="#d4e3ef"
           d="M291 0L444 0L396 88L312 100L268 51Z M832 201L961 191L1000 291L1000 420L928 376Z M52 306L129 355L101 432H0V388Z"
         />
       </g>
-      <g stroke="#283b3f" fill="none" strokeWidth="1.2">
+      <g stroke="#d6e2ed" fill="none" strokeWidth="1.2">
         {Array.from({ length: 24 }, (_, i) => (
           <path
             key={i}
@@ -75,30 +75,30 @@ const land = memo(function Land() {
         ))}
       </g>
       {districts}
-      <g fill="none" stroke="#37494d" strokeWidth="3">
+      <g fill="none" stroke="#ffffff" strokeWidth="3">
         <path d="M-20 162L148 108L254 149L372 18L388 -15 M120 460L113 373L56 252L116 102L100 0 M281 -10L311 108L412 186L414 338L527 500 M1000 385L771 294L636 343L500 331L446 353L313 267L201 230L-10 242 M722 -10L699 82L797 202L887 289L899 470 M318 469L424 390L517 404L631 372L693 384L798 350L1000 262" />
         <path
-          stroke="#304044"
+          stroke="#c9d8e6"
           strokeWidth="6"
           d="M485 -10L506 120Q516 191 566 215L695 306L791 460 M0 68L160 114L233 266Q258 322 257 480 M1000 173Q830 190 759 91L671 -5"
         />
         <path
-          stroke="#445457"
-          strokeWidth="1.3"
+          stroke="#ffffff"
+          strokeWidth="1.6"
           d="M485 -10L506 120Q516 191 566 215L695 306L791 460 M0 68L160 114L233 266Q258 322 257 480 M1000 173Q830 190 759 91L671 -5"
         />
         <path
-          stroke="#102126"
+          stroke="#d2e6f7"
           strokeWidth="32"
           d="M138 -20Q390 110 389 140T594 329T684 490"
         />
         <path
-          stroke="#1d484e"
+          stroke="#b4d5f2"
           strokeWidth="23"
           d="M138 -20Q390 110 389 140T594 329T684 490"
         />
         <path
-          stroke="#35616a"
+          stroke="#93c0ea"
           strokeWidth="1"
           d="M138 -20Q390 110 389 140T594 329T684 490"
         />
@@ -154,7 +154,7 @@ export function Corridor({
     width,
     height,
   ];
-  const amber = stale ? "#9baeb9" : "#ffbf54";
+  const amber = stale ? "#9aa8ba" : "#0d53af";
   const visible =
     vehicles.length <= 14
       ? vehicles
@@ -172,14 +172,14 @@ export function Corridor({
       >
         <defs>
           <linearGradient id={uid + "fade"} x2="0" y2="1">
-            <stop stopColor="#050f16" stopOpacity=".65" />
+            <stop stopColor="#ffffff" stopOpacity=".7" />
             <stop offset=".35" stopOpacity="0" />
             <stop offset=".7" stopOpacity="0" />
-            <stop offset="1" stopColor="#050f16" stopOpacity=".65" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity=".55" />
           </linearGradient>
           <radialGradient id={uid + "fog"}>
-            <stop stopColor="#dfede8" stopOpacity=".65" />
-            <stop offset="1" stopColor="#dedfd3" stopOpacity="0" />
+            <stop stopColor="#ffffff" stopOpacity=".9" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
           </radialGradient>
           <pattern
             id={uid + "hatch"}
@@ -188,23 +188,23 @@ export function Corridor({
             patternTransform="rotate(35)"
             patternUnits="userSpaceOnUse"
           >
-            <path d="M0 0V12" stroke={amber} strokeWidth="4" opacity=".65" />
+            <path d="M0 0V12" stroke={amber} strokeWidth="4" opacity=".5" />
           </pattern>
         </defs>
         <Land />
         <rect width="1000" height="460" fill={"url(#" + uid + "fade)"} />
         <g fill="none">
           {[
-            [50, "#0b1319"],
-            [45, "#536469"],
-            [42, "#263339"],
-            [4, "#0d191f"],
+            [50, "#7d8da3"],
+            [45, "#f4f8fb"],
+            [42, "#bccad8"],
+            [4, "#8394aa"],
           ].map(([w, col]) => (
             <path key={w} d={path} stroke={String(col)} strokeWidth={w} />
           ))}
           <path
             d={path}
-            stroke="#667475"
+            stroke="#ffffff"
             strokeWidth="1.3"
             strokeDasharray="7 5"
           />
@@ -212,7 +212,7 @@ export function Corridor({
             d={road(left, right)}
             stroke={amber}
             strokeWidth="48"
-            opacity=".25"
+            opacity=".14"
           />
           <path
             d={road(left, right)}
@@ -234,10 +234,10 @@ export function Corridor({
             transform={
               "translate(" + x + " " + y(x) + ") rotate(" + heading(x) + ")"
             }
-            stroke="#afbec2"
+            stroke="#ffffff"
             strokeWidth="2"
             fill="none"
-            opacity=".62"
+            opacity=".95"
           >
             <path d="M-3 7l5 5-5 5 M3 -7l-5 -5 5 -5" />
           </g>
@@ -260,7 +260,7 @@ export function Corridor({
               cy={Math.cos(i * 8) * 40}
               rx={48 + (i % 6) * 8}
               ry={11 + (i % 5) * 6}
-              opacity=".42"
+              opacity=".3"
               fill={"url(#" + uid + "fog)"}
             />
           ))}
@@ -292,16 +292,17 @@ export function Corridor({
             y="-18"
             width="174"
             height="36"
-            rx="8"
+            rx="4.3"
             stroke={amber}
-            fill="#1f2222"
+            fill="#ffffff"
           />
           <text
             fill={amber}
-            fontWeight="800"
+            fontWeight="600"
             textAnchor="middle"
-            y="6"
-            fontSize="16"
+            y="5"
+            fontSize="14"
+            className="maplabel"
           >
             {stale ? "Last zone" : "Fog zone"} ·{" "}
             {Math.round(zone.endM - zone.startM)} m
@@ -313,7 +314,7 @@ export function Corridor({
             cy = y(x) + (south ? -12 : 12),
             h = south ? -71 : 71,
             focus = selected === v.id,
-            col = focus ? "#ffbf54" : south ? "#78c6f5" : "#dce4ee";
+            col = focus ? "#0d53af" : south ? "#6b7a90" : "#ffffff";
           return (
             <g
               key={v.id}
@@ -337,22 +338,23 @@ export function Corridor({
                   width="42"
                   height="20"
                   rx="4"
-                  fill="#091317"
+                  fill="#0c1a34"
                 />
                 <rect x="-19" y="-8" width="26" height="16" rx="2" fill={col} />
                 <path d="M9 -8H16L21 -4V4L16 8H9Z" fill={col} />
-                <path d="M15 -6L18 -4V4L15 6Z" fill="#0c222b" />
+                <path d="M15 -6L18 -4V4L15 6Z" fill="#0c1a34" />
                 <path
                   d="M-15 -4H3M-15 0H3M-15 4H3"
-                  stroke="#192834"
-                  opacity=".28"
+                  stroke="#0c1a34"
+                  opacity=".22"
                 />
               </g>
               {(vehicles.length < 6 || focus) && (
                 <>
                   <path
                     d={"M0 " + (south ? -15 : 15) + "V" + h}
-                    stroke={col}
+                    stroke={focus ? col : "#0c1a34"}
+                    strokeOpacity={focus ? 1 : 0.45}
                     strokeWidth="1.5"
                   />
                   <rect
@@ -360,16 +362,17 @@ export function Corridor({
                     y={h - 16}
                     width="86"
                     height="32"
-                    rx="7"
-                    fill={focus ? col : "#0c1720"}
-                    stroke={col}
+                    rx="4.3"
+                    fill={focus ? col : "#ffffff"}
+                    stroke={focus ? col : "rgba(12,26,52,.22)"}
                   />
                   <text
                     y={h + 5}
-                    fill={focus ? "#18130b" : col}
-                    fontSize="15"
+                    fill={focus ? "#ffffff" : "#0c1a34"}
+                    fontSize="13"
                     textAnchor="middle"
-                    fontWeight="850"
+                    fontWeight="600"
+                    className="maplabel"
                   >
                     {v.id.length < 4 ? "Cab " + v.id : v.id.slice(0, 8)}
                   </text>

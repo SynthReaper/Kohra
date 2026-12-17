@@ -12,7 +12,7 @@ import httpx
 from policy.decision import route
 from vision.model import predict, uploaded
 
-SCENE = json.loads(Path("scenarios/nh44.json").read_text())
+SCENE = json.loads((Path(__file__).resolve().parents[1] / "scenarios/nh44.json").read_text())
 ZONE = SCENE["zone"]
 
 

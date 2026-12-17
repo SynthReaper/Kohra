@@ -21,8 +21,10 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
 } from "lucide-react";
-import "@fontsource-variable/manrope";
-import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource-variable/unbounded";
+import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/inter";
+import { drawCap, drawDrift, mountSnow } from "../shared/snow";
 import { Inspect } from "./Inspect";
 import {
   Map as MapIcon,
@@ -45,6 +47,7 @@ import {
 } from "./client";
 import { Corridor } from "./Corridor";
 import "./style.css";
+const BASE = import.meta.env.BASE_URL; // "/" locally, "/Kohra/" on GitHub Pages
 const reasons: Record<string, string> = {
   APPROACHING: "Approaching fog",
   OPPOSITE_DIRECTION: "Opposite direction",
@@ -74,6 +77,35 @@ const scenes = {
   highway: "Clear image",
   mist: "Uncertain image",
 };
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Pixel snow from the story page: a falling layer behind the console and a drift on every card. */
+function useSnow(title: string) {
+  const cap = useRef<HTMLCanvasElement>(null);
+  const paint = useRef(() => {});
+  paint.current = () => {
+    document
+      .querySelectorAll<HTMLCanvasElement>("canvas.drift")
+      .forEach((c, i) => drawDrift(c, 71 + i * 37));
+    const c = cap.current;
+    if (c?.parentElement) drawCap(c, c.parentElement, title);
+  };
+  useEffect(() => {
+    const sky = document.querySelector<HTMLCanvasElement>(".skysnow")!;
+    const snow = mountSnow(sky, reduced, 0.35);
+    const ro = new ResizeObserver(() => {
+      snow.resize();
+      paint.current();
+    });
+    ro.observe(document.body);
+    void document.fonts.ready.then(() => paint.current());
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    void document.fonts.ready.then(() => paint.current());
+  }, [title]);
+  return cap;
+}
+const Drift = () => <canvas className="pixel drift" aria-hidden />;
 function App() {
   const [s, set] = useState<Snapshot>(),
     [age, setAge] = useState(0),
@@ -174,6 +206,7 @@ function App() {
   const dist = (v: Vehicle) =>
     !zone ? 0 : zone.direction === "N" ? zone.startM - v.m : v.m - zone.endM;
   const title = inspection ? "Photo inspection" : "Panipat corridor";
+  const cap = useSnow(title);
   async function analyze(input: Input, url: string) {
     if (model !== "ready") {
       error("Local inference is unavailable");
@@ -204,9 +237,10 @@ function App() {
   const trace = () => s && download(s.id).catch((e) => error(String(e)));
   return (
     <>
+      <canvas className="pixel skysnow" aria-hidden />
       <header>
         <div className="wrap nav">
-          <div className="brand">
+          <a className="brand" href={BASE} aria-label="Kohra home">
             <svg viewBox="0 0 44 40" width="40" height="38" aria-hidden>
               <path
                 fill="currentColor"
@@ -219,7 +253,7 @@ function App() {
               />
             </svg>
             Kohra
-          </div>
+          </a>
           <div className="navtabs">
             <span>
               <MapIcon />
@@ -229,8 +263,27 @@ function App() {
               <History />
               Event log
             </button>
+            <a className="plain storylink" href={BASE}>
+              <CloudFog />
+              Story
+            </a>
           </div>
           <div className="spacer" />
+          <a
+            className="plain gh"
+            href="https://github.com/SynthReaper/Kohra"
+            target="_blank"
+            rel="noopener"
+            aria-label="Kohra on GitHub"
+            title="Kohra on GitHub"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"
+              />
+            </svg>
+          </a>
           <button
             className="upload"
             onClick={() => show("Analyze a road image")}
@@ -256,7 +309,10 @@ function App() {
               <span className="shield">NH 44</span> Haryana <ChevronRight />{" "}
               {inspection ? "Custom inputs" : "Fleet replay"}
             </div>
-            <h1>{title}</h1>
+            <h1>
+              <canvas className="pixel cap" ref={cap} aria-hidden />
+              {title}
+            </h1>
           </div>
           <div className="buttons">
             <button
@@ -303,315 +359,326 @@ function App() {
         )}
         <div className="upper">
           <section className="map">
-            <div className="bar">
-              <h2>
-                <Route />
-                Corridor view
-              </h2>
-              <span className="rule" />
-              <span className="hint">{vehicles.length} vehicles</span>
-              <span className="spacer" />
-              <span role="status" className={"status " + status}>
-                {statuses[status]}
-              </span>
-            </div>
-            {zone && (
-              <Corridor
-                vehicles={vehicles}
-                zone={zone}
-                stale={status === "UNKNOWN"}
-                selected={focus?.id}
-                select={select}
-              />
-            )}
-            <div className="controls">
-              <span className="timer">
-                <Activity />
-                {stamp(s?.nowMs ?? 0)}
-              </span>
-              <div className="spacer" />
-              {inspection ? (
-                <button onClick={trace}>
-                  <Download />
-                  Export analysis
-                </button>
-              ) : (
-                <>
-                  <button
-                    disabled={!s?.decisions.length}
-                    onClick={() =>
-                      p.control("duplicate").catch((e) => error(String(e)))
-                    }
-                  >
-                    <Copy />
-                    Duplicate{s?.duplicates ? " · " + s.duplicates : ""}
-                  </button>
-                  <button disabled={!s} onClick={toggle}>
-                    {s?.feed === false ? <PlugZap /> : <Unplug />}
-                    {s?.feed === false ? "Restore feed" : "Cut feed"}
-                  </button>
-                </>
+            <Drift />
+            <div className="clip">
+              <div className="bar">
+                <h2>
+                  <Route />
+                  Corridor view
+                </h2>
+                <span className="rule" />
+                <span className="hint">{vehicles.length} vehicles</span>
+                <span className="spacer" />
+                <span role="status" className={"status " + status}>
+                  {statuses[status]}
+                </span>
+              </div>
+              {zone && (
+                <Corridor
+                  vehicles={vehicles}
+                  zone={zone}
+                  stale={status === "UNKNOWN"}
+                  selected={focus?.id}
+                  select={select}
+                />
               )}
+              <div className="controls">
+                <span className="timer">
+                  <Activity />
+                  {stamp(s?.nowMs ?? 0)}
+                </span>
+                <div className="spacer" />
+                {inspection ? (
+                  <button onClick={trace}>
+                    <Download />
+                    Export analysis
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      disabled={!s?.decisions.length}
+                      onClick={() =>
+                        p.control("duplicate").catch((e) => error(String(e)))
+                      }
+                    >
+                      <Copy />
+                      Duplicate{s?.duplicates ? " · " + s.duplicates : ""}
+                    </button>
+                    <button disabled={!s} onClick={toggle}>
+                      {s?.feed === false ? <PlugZap /> : <Unplug />}
+                      {s?.feed === false ? "Restore feed" : "Cut feed"}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </section>
           <section className="evidence">
-            <div className="bar">
-              <h2>
-                <Camera />
-                Evidence
-              </h2>
-              <span className="spacer" />
-              <small>
-                {s ? "S" + String(s.sample).padStart(2, "0") : "PREVIEW"}
-              </small>
-            </div>
-            <button
-              className="photo"
-              onClick={() => show("Camera evidence")}
-              aria-label="Inspect camera image"
-            >
-              <img
-                key={frame}
-                src={inspection ? inputPhoto : "/" + frame + ".jpg"}
-                alt="Source road scene"
-              />
-              <span>
-                {inspection
-                  ? "Uploaded image"
-                  : "Recorded still · " +
-                    (frame === "mist"
-                      ? "Sri Lanka"
-                      : frame === "highway"
-                        ? "Delhi–Gurgaon"
-                        : "Delhi")}
-              </span>
-              <Maximize2 />
-            </button>
-            <div className="facts">
-              <div>
-                <span>
-                  <ScanLine />
-                  {(s?.mode ?? mode) === "local" ? "Local AI" : "Saved AI"}
-                </span>
-                <b>
-                  {s?.camera
-                    ? s.camera.score < 0.6
-                      ? "Uncertain"
-                      : s.camera.label +
-                        " · " +
-                        (s.camera.score * 100).toFixed(1) +
-                        "%"
-                    : "Awaiting frame"}
-                </b>
+            <Drift />
+            <div className="clip">
+              <div className="bar">
+                <h2>
+                  <Camera />
+                  Evidence
+                </h2>
+                <span className="spacer" />
+                <small>
+                  {s ? "S" + String(s.sample).padStart(2, "0") : "PREVIEW"}
+                </small>
               </div>
-              <div>
+              <button
+                className="photo"
+                onClick={() => show("Camera evidence")}
+                aria-label="Inspect camera image"
+              >
+                <img
+                  key={frame}
+                  src={inspection ? inputPhoto : BASE + frame + ".jpg"}
+                  alt="Source road scene"
+                />
                 <span>
-                  <Eye />
-                  {inspection ? "Input visibility" : "Simulated visibility"}
+                  {inspection
+                    ? "Uploaded image"
+                    : "Recorded still · " +
+                      (frame === "mist"
+                        ? "Sri Lanka"
+                        : frame === "highway"
+                          ? "Delhi–Gurgaon"
+                          : "Delhi")}
                 </span>
-                <b>{s ? s.visibility + " m" : "—"}</b>
+                <Maximize2 />
+              </button>
+              <div className="facts">
+                <div>
+                  <span>
+                    <ScanLine />
+                    {(s?.mode ?? mode) === "local" ? "Local AI" : "Saved AI"}
+                  </span>
+                  <b>
+                    {s?.camera
+                      ? s.camera.score < 0.6
+                        ? "Uncertain"
+                        : s.camera.label +
+                          " · " +
+                          (s.camera.score * 100).toFixed(1) +
+                          "%"
+                      : "Awaiting frame"}
+                  </b>
+                </div>
+                <div>
+                  <span>
+                    <Eye />
+                    {inspection ? "Input visibility" : "Simulated visibility"}
+                  </span>
+                  <b>{s ? s.visibility + " m" : "—"}</b>
+                </div>
+                <div>
+                  <span>
+                    <Clock3 />
+                    {stale && s?.lastConfirmed != null
+                      ? "Last confirmed"
+                      : "Capture / AI arrival"}
+                  </span>
+                  <b>
+                    {stale && s?.lastConfirmed != null
+                      ? stamp(s.lastConfirmed)
+                      : s
+                        ? stamp(s.capturedMs) +
+                          " / " +
+                          (s.arrivedMs !== null ? stamp(s.arrivedMs) : "…")
+                        : "—"}
+                  </b>
+                </div>
+                <div>
+                  <span>
+                    <Radio />
+                    {s?.feed === false ? "Feed offline" : "Evidence age"}
+                  </span>
+                  <b>
+                    {!s
+                      ? "—"
+                      : stale
+                        ? "Expired or offline"
+                        : (elapsed / 1000).toFixed(1) + " / 6 s"}
+                  </b>
+                </div>
+                <progress max={6000} value={elapsed} />
               </div>
-              <div>
-                <span>
-                  <Clock3 />
-                  {stale && s?.lastConfirmed != null
-                    ? "Last confirmed"
-                    : "Capture / AI arrival"}
-                </span>
-                <b>
-                  {stale && s?.lastConfirmed != null
-                    ? stamp(s.lastConfirmed)
-                    : s
-                      ? stamp(s.capturedMs) +
-                        " / " +
-                        (s.arrivedMs !== null ? stamp(s.arrivedMs) : "…")
-                      : "—"}
-                </b>
-              </div>
-              <div>
-                <span>
-                  <Radio />
-                  {s?.feed === false ? "Feed offline" : "Evidence age"}
-                </span>
-                <b>
-                  {!s
-                    ? "—"
-                    : stale
-                      ? "Expired or offline"
-                      : (elapsed / 1000).toFixed(1) + " / 6 s"}
-                </b>
-              </div>
-              <progress max={6000} value={elapsed} />
             </div>
           </section>
         </div>
         <section className="fleet">
-          <div className="bar">
-            <h2>
-              <Truck />
-              Vehicle decisions
-            </h2>
-            <span className="spacer" />
-            {vehicles.length > 5 && (
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => filter(e.target.value)}
-                placeholder="Find vehicle"
-                aria-label="Find vehicle"
-              />
-            )}
-            {s?.decisions.length ? (
-              <button
-                className="plain trace"
-                onClick={() => show("Lambda decision")}
-              >
-                AWS SAM · Lambda <ChevronRight />
-              </button>
-            ) : (
-              <span className="hint">
-                {s?.error ?? (inspection ? "Evaluating" : "Simulated fleet")}
-              </span>
-            )}
-            {s && (
-              <button
-                className="plain"
-                title="Export audit JSON"
-                aria-label="Export audit JSON"
-                onClick={trace}
-              >
-                <Download />
-              </button>
-            )}
-          </div>
-          <div className="line labels">
-            <span>Vehicle</span>
-            <span>Direction</span>
-            <span>Position</span>
-            <span>Decision</span>
-            <span>Playback</span>
-            <span>Plays</span>
-          </div>
-          <div className="fleetrows">
-            {vehicles
-              .filter((v) => v.id.toLowerCase().includes(query.toLowerCase()))
-              .map((v) => {
-                const rec = receipts.get(v.id),
-                  r = decisions.get(v.id),
-                  played = rec?.started != null,
-                  d = dist(v);
-                const reason = r
-                  ? (reasons[r.reason] ??
-                    r.reason.replaceAll("_", " ").toLowerCase())
-                  : s
-                    ? s.error
-                      ? "Unavailable"
-                      : "Evaluating…"
-                    : v.direction !== zone?.direction
-                      ? "Opposite direction"
-                      : d > 0
-                        ? "Approaching zone"
-                        : "Past the zone";
-                const pos =
-                  zone && v.m >= zone.startM && v.m <= zone.endM
-                    ? "Inside zone"
-                    : Math.round(
-                        Math.min(
-                          Math.abs(v.m - zone!.startM),
-                          Math.abs(v.m - zone!.endM),
-                        ),
-                      ) +
-                      " m " +
-                      (v.direction !== zone?.direction
-                        ? "away"
+          <Drift />
+          <div className="clip">
+            <div className="bar">
+              <h2>
+                <Truck />
+                Vehicle decisions
+              </h2>
+              <span className="spacer" />
+              {vehicles.length > 5 && (
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => filter(e.target.value)}
+                  placeholder="Find vehicle"
+                  aria-label="Find vehicle"
+                />
+              )}
+              {s?.decisions.length ? (
+                <button
+                  className="plain trace"
+                  onClick={() => show("Lambda decision")}
+                >
+                  AWS SAM · Lambda <ChevronRight />
+                </button>
+              ) : (
+                <span className="hint">
+                  {s?.error ?? (inspection ? "Evaluating" : "Simulated fleet")}
+                </span>
+              )}
+              {s && (
+                <button
+                  className="plain"
+                  title="Export audit JSON"
+                  aria-label="Export audit JSON"
+                  onClick={trace}
+                >
+                  <Download />
+                </button>
+              )}
+            </div>
+            <div className="line labels">
+              <span>Vehicle</span>
+              <span>Direction</span>
+              <span>Position</span>
+              <span>Decision</span>
+              <span>Playback</span>
+              <span>Plays</span>
+            </div>
+            <div className="fleetrows">
+              {vehicles
+                .filter((v) => v.id.toLowerCase().includes(query.toLowerCase()))
+                .map((v) => {
+                  const rec = receipts.get(v.id),
+                    r = decisions.get(v.id),
+                    played = rec?.started != null,
+                    d = dist(v);
+                  const reason = r
+                    ? (reasons[r.reason] ??
+                      r.reason.replaceAll("_", " ").toLowerCase())
+                    : s
+                      ? s.error
+                        ? "Unavailable"
+                        : "Evaluating…"
+                      : v.direction !== zone?.direction
+                        ? "Opposite direction"
                         : d > 0
-                          ? "ahead"
-                          : "past");
-                return (
-                  <button
-                    key={v.id}
-                    className={
-                      "line row " + (focus.id === v.id ? "selected" : "")
-                    }
-                    onClick={() => {
-                      select(v.id);
-                      show("Vehicle details");
-                    }}
-                  >
-                    <strong>
-                      <i
+                          ? "Approaching zone"
+                          : "Past the zone";
+                  const pos =
+                    zone && v.m >= zone.startM && v.m <= zone.endM
+                      ? "Inside zone"
+                      : Math.round(
+                          Math.min(
+                            Math.abs(v.m - zone!.startM),
+                            Math.abs(v.m - zone!.endM),
+                          ),
+                        ) +
+                        " m " +
+                        (v.direction !== zone?.direction
+                          ? "away"
+                          : d > 0
+                            ? "ahead"
+                            : "past");
+                  return (
+                    <button
+                      key={v.id}
+                      className={
+                        "line row " + (focus.id === v.id ? "selected" : "")
+                      }
+                      onClick={() => {
+                        select(v.id);
+                        show("Vehicle details");
+                      }}
+                    >
+                      <strong>
+                        <i
+                          className={
+                            "cab " + (v.direction === "S" ? "south" : "")
+                          }
+                        >
+                          <Truck />
+                        </i>
+                        Cab {v.id}
+                      </strong>
+                      <span>
+                        {v.direction === "N" ? (
+                          <ArrowUpRight />
+                        ) : (
+                          <ArrowDownLeft />
+                        )}
+                        {v.direction === "N" ? "North" : "South"}
+                      </span>
+                      <span>{pos}</span>
+                      <span
                         className={
-                          "cab " + (v.direction === "S" ? "south" : "")
+                          r?.action === "WARN" && !stale ? "accent" : ""
                         }
                       >
-                        <Truck />
-                      </i>
-                      Cab {v.id}
-                    </strong>
-                    <span>
-                      {v.direction === "N" ? (
-                        <ArrowUpRight />
-                      ) : (
-                        <ArrowDownLeft />
-                      )}
-                      {v.direction === "N" ? "North" : "South"}
-                    </span>
-                    <span>{pos}</span>
-                    <span
-                      className={r?.action === "WARN" && !stale ? "accent" : ""}
-                    >
-                      {stale
-                        ? "Last · "
-                        : r
-                          ? r.action === "WARN"
-                            ? "Warn · "
-                            : "Suppress · "
-                          : ""}
-                      {reason}
-                    </span>
-                    <span
-                      className={
-                        played ? "ok" : rec?.blocked != null ? "red" : ""
-                      }
-                    >
-                      {played ? <Volume2 /> : <VolumeX />}
-                      {played
-                        ? rec?.ended != null
-                          ? "Completed"
-                          : "Started"
-                        : rec?.blocked != null
-                          ? "Blocked"
-                          : rec
-                            ? s?.monitor === v.id
-                              ? "Unconfirmed"
-                              : "Unmonitored"
-                            : "Silent"}
-                    </span>
-                    <b>{played ? 1 : 0}</b>
-                  </button>
-                );
-              })}
-          </div>
-          {warn && (
-            <div className="metrics">
-              <ShieldCheck />
-              <b>
-                {warn.started != null
-                  ? "Aage ghana kohra hai. · Dense fog ahead"
-                  : warn.blocked != null
-                    ? "Audio blocked"
-                    : "Awaiting playback receipt"}
-              </b>
-              <span>
-                Input to playback{" "}
-                <b>{warn.latency != null ? warn.latency + " ms" : "—"}</b>
-              </span>
-              <span>
-                Estimated lead{" "}
-                <b>{warn.lead != null ? warn.lead + " s" : "—"}</b>
-              </span>
+                        {stale
+                          ? "Last · "
+                          : r
+                            ? r.action === "WARN"
+                              ? "Warn · "
+                              : "Suppress · "
+                            : ""}
+                        {reason}
+                      </span>
+                      <span
+                        className={
+                          played ? "ok" : rec?.blocked != null ? "red" : ""
+                        }
+                      >
+                        {played ? <Volume2 /> : <VolumeX />}
+                        {played
+                          ? rec?.ended != null
+                            ? "Completed"
+                            : "Started"
+                          : rec?.blocked != null
+                            ? "Blocked"
+                            : rec
+                              ? s?.monitor === v.id
+                                ? "Unconfirmed"
+                                : "Unmonitored"
+                              : "Silent"}
+                      </span>
+                      <b>{played ? 1 : 0}</b>
+                    </button>
+                  );
+                })}
             </div>
-          )}
+            {warn && (
+              <div className="metrics">
+                <ShieldCheck />
+                <b>
+                  {warn.started != null
+                    ? "Aage ghana kohra hai. · Dense fog ahead"
+                    : warn.blocked != null
+                      ? "Audio blocked"
+                      : "Awaiting playback receipt"}
+                </b>
+                <span>
+                  Input to playback{" "}
+                  <b>{warn.latency != null ? warn.latency + " ms" : "—"}</b>
+                </span>
+                <span>
+                  Estimated lead{" "}
+                  <b>{warn.lead != null ? warn.lead + " s" : "—"}</b>
+                </span>
+              </div>
+            )}
+          </div>
         </section>
         <footer>
           <span>
@@ -650,7 +717,7 @@ function App() {
             <img
               width="100%"
               alt="Camera source"
-              src={inspection ? inputPhoto : "/" + frame + ".jpg"}
+              src={inspection ? inputPhoto : BASE + frame + ".jpg"}
             />
             <p>
               {s?.camera
@@ -803,7 +870,7 @@ function App() {
               Coverage applies only to the northbound carriageway. A missing
               warning never means the road is clear.
             </p>
-            <a href="/credits.txt" target="_blank">
+            <a href={BASE + "credits.txt"} target="_blank">
               Photo credits, licences and model
             </a>
           </div>

@@ -1,0 +1,11 @@
+[project]
+name = "kohra"
+version = "1.0.0"
+description = "Targeted fog warnings for highway fleets: AWS SAM Lambda policy, FastAPI coordinator and local vision"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend"]

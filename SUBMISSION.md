@@ -32,4 +32,4 @@ The browser timed input release through the first playing event. The estimated l
 
 ## Credits
 
-OpenAI Codex assisted with planning, development, tests and the demo. Local vision uses prithivMLmods/Weather-Image-Classification. gTTS produced the Hindi warning and synthetic English narration. The recorded demo includes a synchronized copy of the warning clip. See [credits](web/public/credits.txt) for authors and image licences.
+OpenAI Codex assisted with planning, development, tests and the demo. Local vision uses prithivMLmods/Weather-Image-Classification. gTTS produced the Hindi warning and synthetic English narration. The recorded demo includes a synchronized copy of the warning clip. See [credits](frontend/public/credits.txt) for authors and image licences.

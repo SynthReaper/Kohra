@@ -6,10 +6,10 @@ from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / ".local/model"
-PUBLIC = ROOT / "web/public"
-MANIFEST = ROOT / "scenarios/predictions.json"
+PUBLIC = ROOT / "frontend/public"
+MANIFEST = ROOT / "backend/scenarios/predictions.json"
 REV = "07db1be6dbd384c67e36400b3fd0acb0988bd50c"
 HASH = "e1dd179ce7f0b23daacbf158d03c9e453adce0530cfeee6ff45ecc77e6945924"
 PREP = "siglip-rgb-224-v1"

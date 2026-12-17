@@ -66,6 +66,6 @@ def run(n, url):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("-n", type=int, default=50)
-    parser.add_argument("--url", default="http://127.0.0.1:8765")
+    parser.add_argument("--url", default="http://127.0.0.1:8765/console/")
     args = parser.parse_args()
     run(args.n, args.url)

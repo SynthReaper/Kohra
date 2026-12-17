@@ -17,8 +17,10 @@ from replay.engine import Run, database
 from replay.inputs import Input, Observation
 from vision.model import predict
 
-Path(".local").mkdir(exist_ok=True)
-db = database(os.getenv("KOHRA_DB", ".local/kohra.sqlite"))
+ROOT = Path(__file__).resolve().parents[2]
+LOCAL = ROOT / ".local"
+LOCAL.mkdir(exist_ok=True)
+db = database(os.getenv("KOHRA_DB", str(LOCAL / "kohra.sqlite")))
 sessions = {}
 starts = {}
 MAX_SESSIONS = 32
@@ -286,4 +288,4 @@ async def receipt(key: str, data: Receipt, x_session: str = Header()):
     return {"accepted": True}
 
 
-app.mount("/", StaticFiles(directory="web/dist", html=True, check_dir=False))
+app.mount("/", StaticFiles(directory=ROOT / "frontend/dist", html=True, check_dir=False))
