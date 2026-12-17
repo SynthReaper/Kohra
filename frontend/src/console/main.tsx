@@ -1,5 +1,6 @@
 import { drawCap, drawDrift, mountSnow } from "../shared/snow";
-import { useEffect, useState, useRef } from "react";
+import { extent, replayHorizon } from "./extent";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CloudFog,
@@ -214,6 +215,28 @@ function App() {
     [videoMode, videoTab] = useState(false);
   const recording = s?.scene === "recording";
   const inspection = s?.scene === "inspection" || device || recording;
+  const [inputFleet, storeFleet] = useState<Vehicle[]>([]);
+  const horizon = replayHorizon(s?.nowMs ?? 0);
+  const scale = useMemo(() => {
+    if (!zone) return undefined;
+    if (recording && record)
+      return extent(
+        zone,
+        record.points.flatMap((point) => point.vehicles),
+      );
+    if (inspection) return extent(zone, inputFleet, device ? 0 : 6);
+    return extent(zone, base?.vehicles ?? [], horizon);
+  }, [
+    zone?.startM,
+    zone?.endM,
+    recording,
+    record,
+    inspection,
+    device,
+    base,
+    horizon,
+    inputFleet,
+  ]);
   const focus =
     vehicles.find((v) => v.id === selected) ??
     vehicles.find((v) => v.id === s?.monitor) ??
@@ -301,6 +324,7 @@ function App() {
       p.block = false;
       set(undefined);
       await p.start({ mode: "local", scene: "fog" }, input);
+      storeFleet(input.observation.vehicles);
       setRecord(clip);
       pause(false);
       photo(url);
@@ -463,8 +487,9 @@ function App() {
                     : statuses[status]}
                 </span>
               </div>
-              {zone && (
+              {zone && scale && (
                 <Corridor
+                  extent={scale}
                   vehicles={vehicles}
                   zone={zone}
                   stale={status === "UNKNOWN"}
@@ -487,6 +512,7 @@ function App() {
                 ) : (
                   <>
                     <button
+                      title="Resend the last reading. The count shows suppressed duplicates."
                       disabled={!s?.decisions.length}
                       onClick={() =>
                         p.control("duplicate").catch((e) => error(String(e)))
@@ -596,7 +622,7 @@ function App() {
                 <div>
                   <span>
                     <Radio />
-                    {s?.feed === false ? "Feed offline" : "Evidence age"}
+                    {s?.feed === false ? "Evidence offline" : "Evidence age"}
                   </span>
                   <b>
                     {!s
@@ -697,8 +723,10 @@ function App() {
             <div className="line labels">
               <span>Vehicle</span>
               <span>Direction</span>
-              <span>Position</span>
-              <span>Decision</span>
+              <span>
+                {recording || device ? "Recorded position" : "Position"}
+              </span>
+              <span>{stale ? "Last decision" : "Decision"}</span>
               <span>Playback</span>
               <span>Plays</span>
             </div>
@@ -766,7 +794,11 @@ function App() {
                         )}
                         {v.direction === "N" ? "North" : "South"}
                       </span>
-                      <span>{pos}</span>
+                      <span
+                        title={v.m + " m along route · " + v.speedMps + " m/s"}
+                      >
+                        {pos}
+                      </span>
                       <span
                         className={
                           r?.action === "WARN" && !stale ? "accent" : ""
@@ -838,7 +870,9 @@ function App() {
                     ? "Airport observation + unrelated photo · simulation only"
                     : "Photo inspection · simulated motion"
                 : guided
-                  ? "Guided replay · automatic duplicate and feed cut"
+                  ? s?.feed === false
+                    ? "Evidence offline · simulated vehicles keep moving"
+                    : "Guided replay · automatic duplicate and feed cut"
                   : "Manual replay controls"}{" "}
             ·{" "}
             {(s?.mode ?? mode) === "local"
