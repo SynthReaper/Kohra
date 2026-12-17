@@ -97,9 +97,17 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 4. Select **Restore feed**. Cab A should stay at one playback. Use **Event log** or the download button to inspect the history.
 5. In settings, end the replay and select **Saved predictions** and **Simulate blocked audio**. Verify that an authorized warning can have zero plays.
 
+### Try observed visibility
+
+Open **Sensor inputs → Delhi airport**. Select a timestamped [NOAA airport observation](https://aviationweather.gov/data/api/), then upload a photo or take a camera snapshot. Try a foggy photo when the selected report exceeds 200 m. A fog-positive model result should produce **Conflict** and zero warnings. Export the audit JSON to inspect the original report and each vehicle decision. This is a simulation with airport data and a separate photo. It cannot establish visibility at Panipat.
+
+![Observed visibility and editable fleet](docs/images/station-input.png)
+
+With a compatible visibility instrument, **Camera + USB visibility sensor** pairs one fresh measurement with a camera frame. See the [adapter protocol and timing limits](docs/inputs.md). The fleet remains simulated.
+
 ### Change who gets the warning
 
-Open **Analyze photo**. Try [the Delhi fog photograph](frontend/public/delhi.jpg) with an 85 m test reading. Set the carriageway to **South**, enter 100–220 m for the zone, rename B to **HR27**, and select it as the monitored receiver. Keep the default positions. This time the expected counts are **0 / 1 / 0**.
+Open **Sensor inputs → Manual simulation**. Try [the Delhi fog photograph](frontend/public/delhi.jpg) with an 85 m test reading. Set the carriageway to **South**, enter 100–220 m for the zone, rename B to **HR27**, and select it as the monitored receiver. Keep the default positions. This time the expected counts are **0 / 1 / 0**.
 
 <img src="docs/images/console-inspection.png" alt="Southbound photo inspection: HR27 gets the one warning and plays it, A and C stay silent" width="100%">
 

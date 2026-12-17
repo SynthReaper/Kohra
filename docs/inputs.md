@@ -1,10 +1,28 @@
 # Sending observations to Kohra
 
-Open the local [OpenAPI console](http://127.0.0.1:8765/docs) or see [the JSON schema](../contracts/openapi.json). This is a loopback adapter for authorized test data. No outbound device connection is made. Use pseudonymous vehicle IDs. Sampling coordinates are along-road metres and increase northward.
+Open the local [OpenAPI console](http://127.0.0.1:8765/docs) or see [the JSON schema](../contracts/openapi.json). This is a loopback adapter for authorized test data. The optional station view requests public data from NOAA. Camera and serial access each require a browser permission. Use pseudonymous vehicle IDs. Sampling coordinates are along-road metres and increase northward.
 
 ## Photo inspection
 
-Choose Analyze photo in the dashboard. Supply a JPEG or PNG below 4.4 MB with at most 16 million pixels. Enter visibility separately, select the carriageway and zone boundaries, and edit the vehicles. Choose which cab this browser monitors. The image is processed locally. Inspection assigns a new replay clock and advances the entered positions for the six-second exercise. It cannot establish the original time or location of an image.
+Choose **Sensor inputs → Manual simulation** in the dashboard. Supply a JPEG or PNG below 4.4 MB with at most 16 million pixels. Enter visibility separately, select the carriageway and zone boundaries, and edit the vehicles. Choose which cab this browser monitors. The image is processed locally. Inspection assigns a new replay clock and advances the entered positions for the six-second exercise. It cannot establish the original time or location of an image.
+
+## Observed visibility in a simulation
+
+Choose **Sensor inputs → Delhi airport** to request the previous six hours of [NOAA METAR observations](https://aviationweather.gov/data/api/) from VIDP. The server queries a fixed station, caches results for 90 seconds and sends no photos or vehicle data to NOAA. It reads explicit prevailing visibility in metres from supported reports and skips ambiguous or open-ended values. If the feed fails, retry after 90 seconds. No synthetic values are substituted.
+
+Choose a report and upload a road photo or take a camera snapshot. The report time is displayed in your browser's time zone. The airport and image may be far apart in space and time. All decisions and audio in this mode are hypothetical. The six-second expiry applies to the simulation clock. The original report and observation time stay in the audit export.
+
+For HTTP clients, GET `/api/station` returns report rows. Use a row's `observedAt` as the optional top-level `stationAt` on an inspection and copy its `visibilityM` into the observation. The server verifies both against the feed. Streams reject this option.
+
+## Camera and visibility adapter
+
+Choose **Sensor inputs → Camera + USB visibility sensor** in a desktop browser with [Web Serial](https://developer.mozilla.org/en-US/docs/Web/API/Serial/requestPort) on localhost. Use a synchronized, colocated visibility instrument with an adapter that emits UTF-8 JSON lines at 9600 baud. Each line must end in a newline. This example shows the format. The adapter must supply the actual measurement time in Unix milliseconds.
+
+```json
+{"visibilityM":348,"sensorAt":1797523200000}
+```
+
+One submission opens the camera and port, pairs a frame with a reading less than two seconds old, and closes both. No microphone is used. The frame timestamp records browser capture time. The browser sends simulated vehicle positions in a single stream packet. At two seconds the positions expire for playback eligibility. The device identity, calibration and location are operator responsibilities. Use the API below for repeated observations with independent vehicle timestamps.
 
 ## Timestamped input
 

@@ -17,7 +17,10 @@ export type Warning = {
 export type Zone = components["schemas"]["Zone"];
 export type Vehicle = components["schemas"]["Position"];
 export type Input = components["schemas"]["Input"];
+export type Report = components["schemas"]["Report"];
+export const reports = () => api<Report[]>("station");
 export type Snapshot = {
+  station?: Report | null;
   monitor: string;
   sourceId: string;
   scene: string;
@@ -55,7 +58,9 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
     method: body ? "POST" : "GET",
     headers: { "Content-Type": "application/json", "x-session": session },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(path === "inputs" ? 8000 : 2000),
+    signal: AbortSignal.timeout(
+      path === "inputs" || path === "station" ? 8000 : 2000,
+    ),
   });
   // A static host answers /api with an HTML page: report that plainly instead of a JSON parse error.
   if (!res.headers.get("content-type")?.includes("json"))
@@ -146,7 +151,17 @@ export class Player {
     this.pending = undefined;
     this.released.clear();
     let t = performance.now();
-    this.released.set(1, t);
+    this.released.set(
+      1,
+      input?.source === "stream"
+        ? t -
+            (Date.now() -
+              Math.min(
+                input.observation.cameraAt!,
+                input.observation.sensorAt!,
+              ))
+        : t,
+    );
     this.apply(
       await api<Snapshot>(
         input ? "inputs" : "runs",

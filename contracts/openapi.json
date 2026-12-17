@@ -5,6 +5,28 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/station": {
+      "get": {
+        "summary": "Reports",
+        "operationId": "reports_api_station_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Report"
+                  },
+                  "type": "array",
+                  "title": "Response Reports Api Station Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "summary": "Health",
@@ -481,6 +503,19 @@
       },
       "Input": {
         "properties": {
+          "stationAt": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stationat"
+          },
           "requestId": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9_-]{1,32}$",
@@ -669,6 +704,29 @@
           "kind"
         ],
         "title": "Receipt"
+      },
+      "Report": {
+        "properties": {
+          "observedAt": {
+            "type": "integer",
+            "title": "Observedat"
+          },
+          "visibilityM": {
+            "type": "integer",
+            "title": "Visibilitym"
+          },
+          "raw": {
+            "type": "string",
+            "title": "Raw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "observedAt",
+          "visibilityM",
+          "raw"
+        ],
+        "title": "Report"
       },
       "Start": {
         "properties": {

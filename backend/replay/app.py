@@ -12,9 +12,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-
 from replay.engine import Run, database
 from replay.inputs import Input, Observation
+from replay.station import reports
 from vision.model import predict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -71,6 +71,9 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Kohra", lifespan=lifespan)
+
+
+app.get("/api/station")(reports)
 
 
 class Start(BaseModel):
@@ -200,7 +203,20 @@ async def inputs(data: Input, x_session: str = Header()):
         return prior
     if vision != "ready":
         raise HTTPException(409, "Local model is not ready")
+    station = None
+    if data.stationAt is not None:
+        station = next(
+            (row for row in await reports() if row.observedAt == data.stationAt), None
+        )
+        if not station or station.visibilityM != data.observation.visibilityM:
+            raise HTTPException(422, "Station report changed. Reload the reports.")
+        prior = previous(x_session, data.requestId)
+        if prior:
+            return prior
     r = Run(db, "local", x_session, data.source)
+    if station:
+        r.station = station.model_dump()
+        r.log(f"Simulation with VIDP report · {station.raw}")
     r.monitor, r.zone = data.monitor, data.zone.model_dump()
     blob = accept(r, data.observation)
     install(x_session, data.requestId, r)
@@ -288,4 +304,6 @@ async def receipt(key: str, data: Receipt, x_session: str = Header()):
     return {"accepted": True}
 
 
-app.mount("/", StaticFiles(directory=ROOT / "frontend/dist", html=True, check_dir=False))
+app.mount(
+    "/", StaticFiles(directory=ROOT / "frontend/dist", html=True, check_dir=False)
+)

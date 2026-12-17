@@ -54,6 +54,7 @@ class Observation(Strict):
 
 
 class Input(Strict):
+    stationAt: Millis | None = None
     requestId: Name
     source: Literal["inspection", "stream"]
     zone: Zone
@@ -62,6 +63,8 @@ class Input(Strict):
 
     @model_validator(mode="after")
     def check(self):
+        if self.stationAt is not None and self.source != "inspection":
+            raise ValueError("Station reports are simulation only")
         if self.zone.startM >= self.zone.endM:
             raise ValueError("Zone ends before it starts")
         if self.monitor not in {v.id for v in self.observation.vehicles}:
