@@ -1,0 +1,62 @@
+{
+  "delhi": {
+    "meta": {
+      "sha256": "6ebf60b6656e5232c1cb726f7ab3c8aada26be12b644b3d98c7580c0babe9627",
+      "revision": "07db1be6dbd384c67e36400b3fd0acb0988bd50c",
+      "preprocessing": "siglip-rgb-224-v1",
+      "threshold": 0.6
+    },
+    "scores": {
+      "cloudy/overcast": 0.012906012125313282,
+      "foggy/hazy": 0.9852049350738525,
+      "rain/strom": 0.0012416568351909518,
+      "snow/frosty": 0.0005516935489140451,
+      "sun/clear": 9.580246114637703e-05
+    }
+  },
+  "mist": {
+    "meta": {
+      "sha256": "6c755e169d6e7542e50d47fe5d373d1efdda16ad97c1f802a24650fecac76a53",
+      "revision": "07db1be6dbd384c67e36400b3fd0acb0988bd50c",
+      "preprocessing": "siglip-rgb-224-v1",
+      "threshold": 0.6
+    },
+    "scores": {
+      "cloudy/overcast": 0.30750343203544617,
+      "foggy/hazy": 0.30543166399002075,
+      "rain/strom": 0.3094651401042938,
+      "snow/frosty": 0.0686754360795021,
+      "sun/clear": 0.008924350142478943
+    }
+  },
+  "highway": {
+    "meta": {
+      "sha256": "9ad3929a6ce2784046f293d9608252c499b418e44012ad4ed3509fc15e01378e",
+      "revision": "07db1be6dbd384c67e36400b3fd0acb0988bd50c",
+      "preprocessing": "siglip-rgb-224-v1",
+      "threshold": 0.6
+    },
+    "scores": {
+      "cloudy/overcast": 0.11669408529996872,
+      "foggy/hazy": 0.025267284363508224,
+      "rain/strom": 0.020464804023504257,
+      "snow/frosty": 0.041033655405044556,
+      "sun/clear": 0.7965401411056519
+    }
+  },
+  "dawn": {
+    "meta": {
+      "sha256": "162831bef53f6a2c9d95f07811c66ad0310f922e6d12f4ad293ed57a99972f3b",
+      "revision": "07db1be6dbd384c67e36400b3fd0acb0988bd50c",
+      "preprocessing": "siglip-rgb-224-v1",
+      "threshold": 0.6
+    },
+    "scores": {
+      "cloudy/overcast": 0.010894094593822956,
+      "foggy/hazy": 0.9850723147392273,
+      "rain/strom": 0.0016589456936344504,
+      "snow/frosty": 0.0022634752094745636,
+      "sun/clear": 0.00011124179582111537
+    }
+  }
+}

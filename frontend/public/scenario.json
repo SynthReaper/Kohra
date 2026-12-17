@@ -1,0 +1,34 @@
+{
+  "zone": {
+    "id": "nh44-demo",
+    "direction": "N",
+    "startM": 1000,
+    "endM": 1300
+  },
+  "vehicles": [
+    {
+      "id": "A",
+      "direction": "N",
+      "m": 370.0,
+      "speedMps": 15,
+      "atMs": 0,
+      "segment": "nh44-demo"
+    },
+    {
+      "id": "B",
+      "direction": "S",
+      "m": 424.0,
+      "speedMps": 12,
+      "atMs": 0,
+      "segment": "nh44-demo"
+    },
+    {
+      "id": "C",
+      "direction": "N",
+      "m": 1422.0,
+      "speedMps": 14,
+      "atMs": 0,
+      "segment": "nh44-demo"
+    }
+  ]
+}

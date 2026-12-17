@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="292" viewBox="0 0 1200 292" role="img">
+<title>Kohra — One fog bank. Three cabs. One warning.</title>
+<defs>
+  <linearGradient id="bg" x2="1" y2=".35"><stop stop-color="#101821"/><stop offset="1" stop-color="#152931"/></linearGradient>
+  <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#9ac7d6" opacity=".07"/></pattern>
+  <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path fill="#8ba7ba" d="M0 0L10 5 0 10z"/></marker>
+</defs>
+<rect width="1200" height="292" rx="18" fill="url(#bg)"/>
+<rect width="1200" height="292" rx="18" fill="url(#grid)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#eff6fc">
+<defs>
+<radialGradient id="mist"><stop stop-color="#e4eeef" stop-opacity=".65"/><stop offset="1" stop-color="#e4eeef" stop-opacity="0"/></radialGradient>
+<pattern id="hatch" width="13" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0V12" stroke="#ffc05a" stroke-width="4" opacity=".78"/></pattern>
+</defs>
+<path transform="translate(50 51) scale(1.95)" fill="#ffc05a" d="M2 34L17 5h7L9 34zm11 0L28 5h14L24 21l9 13h-9l-5-8-4 8z"/>
+<path transform="translate(50 51) scale(1.95)" stroke="#ffc05a" stroke-width="3" d="M32 20h11m-8 6h7"/>
+<text x="145" y="118" font-size="82" font-weight="750" fill="#fff">Kohra</text>
+<text x="55" y="169" font-size="27" font-weight="500" fill="#b2c6d4">One fog bank. Three cabs. One warning.</text>
+<rect x="55" y="201" width="245" height="50" rx="10" fill="#ffc05a"/>
+<path d="M78 217v18l15-9Z" fill="#11202b"/>
+<text x="107" y="233" font-size="19" font-weight="700" fill="#11202b">Watch demo  ·  2:33</text>
+<g transform="translate(861 147) rotate(-24)">
+<path d="M-435 0H455" stroke="#788992" stroke-width="86"/>
+<path d="M-435 0H455" stroke="#2b3c47" stroke-width="81"/>
+<path d="M-435 0H455" stroke="#0c1921" stroke-width="7"/>
+<path d="M-435 0H455" stroke="#7e979d" stroke-width="2" stroke-dasharray="15 12"/>
+<rect x="-6" y="-42" width="164" height="84" fill="url(#hatch)"/>
+<ellipse fill="url(#mist)" cx="76" cy="49" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="147" cy="-47" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="152" cy="43" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="88" cy="-35" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="12" cy="25" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="-5" cy="-13" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="53" cy="1" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="131" cy="12" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="159" cy="-23" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="111" cy="34" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="30" cy="-42" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="-8" cy="47" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="31" cy="-49" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="111" cy="48" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="159" cy="-44" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="131" cy="36" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="52" cy="-27" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="-5" cy="15" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="13" cy="-3" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="89" cy="-10" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="153" cy="22" rx="80" ry="45" opacity=".52"/><ellipse fill="url(#mist)" cx="146" cy="-32" rx="80" ry="45" opacity=".52"/>
+<path d="M-6 -57v115m164 0V-57" stroke="#ffc05a" stroke-width="2" stroke-dasharray="5 4"/>
+<g transform="translate(-160 21)"><circle r="30" fill="#ffc05a" opacity=".09"/><path d="M-25 -11H10V11H-25ZM13 -10H23L28 -6V6L23 10H13Z" fill="#ffc05a" transform="rotate(0)"/><g transform="translate(0 42) rotate(24)"><text x="-32" y="7" font-size="20" font-weight="600" fill="#ffc05a">Cab A</text></g></g><g transform="translate(-159 -21)"><circle r="30" fill="#8fcffe" opacity=".09"/><path d="M-25 -11H10V11H-25ZM13 -10H23L28 -6V6L23 10H13Z" fill="#8fcffe" transform="rotate(180)"/><g transform="translate(0 -55) rotate(24)"><text x="-32" y="7" font-size="20" font-weight="600" fill="#8fcffe">Cab B</text></g></g><g transform="translate(257 21)"><circle r="30" fill="#bfd1d9" opacity=".09"/><path d="M-25 -11H10V11H-25ZM13 -10H23L28 -6V6L23 10H13Z" fill="#bfd1d9" transform="rotate(0)"/><g transform="translate(0 42) rotate(24)"><text x="-32" y="7" font-size="20" font-weight="600" fill="#bfd1d9">Cab C</text></g></g>
+</g>
+</g>
+</svg>
