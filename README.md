@@ -101,6 +101,12 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 
 Open **Sensor inputs → Video + CSV** to pair a local clip with timestamped visibility and vehicle measurements. Use the corridor upload button for an optional GeoJSON track. Review decisions by minute and export the audit. The [recording guide](docs/inputs.md#recorded-video-and-fleet-measurements) includes the CSV format, limits and an integration test.
 
+### Reproduce the judge walkthrough
+
+With Kohra running, Chrome installed, Playwright available and FFmpeg on PATH, run `.venv/Scripts/python tests/judge.py`. Set `KOHRA_URL` to test another local server. The walkthrough generates a 77-second test montage from the [credited highway and Delhi photographs](frontend/public/credits.txt), a synthetic route and four CSV files under `.local/judge/`. It verifies browser playback on the story page, opens the console and exports a separate audit for each run.
+
+Use the uploaded track with zone 950–1140 m and monitor Quartz. The southbound test should warn Quartz once. Changing only the carriageway to north should authorize River while Quartz stays silent. Monitor River to check northbound playback. With the southbound zone, the disagreement and reversed-direction CSVs should both stay silent. The test also exercises invalid inputs, an unavailable station, reduced motion and WebGL fallback. These files are controlled test cases, not field validation.
+
 ### Try observed visibility
 
 Open **Sensor inputs → Delhi airport**. Select a timestamped [NOAA airport observation](https://aviationweather.gov/data/api/), then upload a photo or take a camera snapshot. Try a foggy photo when the selected report exceeds 200 m. A fog-positive model result should produce **Conflict** and zero warnings. Export the audit JSON to inspect the original report and each vehicle decision. This is a simulation with airport data and a separate photo. It cannot establish visibility at Panipat.
