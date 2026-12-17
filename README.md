@@ -1,15 +1,29 @@
-[![Kohra. One fog bank. Three cabs. One warning. Watch the 2 minute 33 second demo.](docs/images/kohra.svg)](https://github.com/SynthReaper/Kohra/raw/refs/heads/develop-synth/evidence/Kohra.mp4)
+<div align="center">
 
-# Kohra · Targeted fog warnings for highway fleets
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo.svg" alt="Kohra" width="300">
+</picture>
 
-[![Verify Kohra](https://github.com/SynthReaper/Kohra/actions/workflows/ci.yml/badge.svg?branch=develop-synth)](https://github.com/SynthReaper/Kohra/actions/workflows/ci.yml)
-**[Demo video · 2:33](evidence/Kohra.mp4)** · [Quick start](#quick-start) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md)
+### Targeted fog warnings for highway fleets
+
+**One fog bank. Three cabs. One warning.**
+
+[![Verify Kohra](https://github.com/SynthReaper/Kohra/actions/workflows/ci.yml/badge.svg)](https://github.com/SynthReaper/Kohra/actions/workflows/ci.yml)
+[![Deploy site](https://github.com/SynthReaper/Kohra/actions/workflows/pages.yml/badge.svg)](https://github.com/SynthReaper/Kohra/actions/workflows/pages.yml)
+[![AWS SAM · Lambda](https://img.shields.io/badge/AWS%20SAM-Lambda-0d53af?logo=amazonwebservices&logoColor=white)](backend/infra/template.yaml)
+[![Three.js](https://img.shields.io/badge/Three.js-r187-0c1a34?logo=threedotjs&logoColor=white)](frontend/src/story/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2984d6)](LICENSE)
+
+[Demo video · 2:33](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md)
+
+<img src="docs/images/demo-story.gif" alt="Scrolling the Kohra story: a WebGL drive into a fog bank on NH-44, past the camera and sensor, to the Lambda decision" width="100%">
+
+</div>
 
 Two cabs are equally close to fog on NH-44. One is approaching it and the other is travelling away. A third cab has already passed the affected stretch. **Which driver should hear “Aage ghana kohra hai”?**
 
 Kohra combines an image classification with a separate visibility reading. AWS Lambda checks each vehicle’s direction, position and warning history. A fleet dispatcher sees the reason for each decision and whether the monitored browser started playback.
-
-[![Dispatch console showing one confirmed playback and two suppressed warnings](evidence/dashboard.png)](evidence/dashboard.png)
 
 | Vehicle | Evidence at the decision | Outcome |
 | --- | --- | --- |
@@ -17,14 +31,52 @@ Kohra combines an image classification with a separate visibility reading. AWS L
 | B | Travelling away on the opposite carriageway | Silent |
 | C | Already past the affected zone | Silent |
 
-> **Prototype scope** — The guided replay uses recorded photographs, simulated positions and synthetic sensor readings. The model combines fog and haze. A playback receipt cannot establish that a driver heard the message. Kohra has not been validated for use on public roads.
+> [!NOTE]
+> **Prototype scope.** The guided replay uses recorded photographs, simulated positions and synthetic sensor readings. The model combines fog and haze. A playback receipt cannot establish that a driver heard the message. Kohra has not been validated for use on public roads.
+
+## Screens
+
+The site has two parts: a scroll **story** at `/` that explains one decision, and the **dispatcher console** at `/console/` that runs it live.
+
+<img src="docs/images/demo-console.gif" alt="Live console replay: dense fog is confirmed, Cab A plays the Hindi warning once, B and C stay silent, the feed is cut and the status becomes Unknown" width="100%">
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/story-hero.png" alt="Story landing page with the KOHRA headline over a foggy highway"></td>
+    <td width="50%"><img src="docs/images/story-cabs.png" alt="Story chapter two: Cab A and Cab B are both 400 m from the fog, Cab C has passed it"></td>
+  </tr>
+  <tr>
+    <td><b>Landing.</b> A real-time WebGL drive into fog. Move the pointer to wipe the windscreen.</td>
+    <td><b>The question.</b> Two cabs are equally close, but only one is driving into the fog.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/story-lambda.png" alt="Story chapter four: the Lambda decision for each cab"></td>
+    <td><img src="docs/images/story-voice.png" alt="Story chapter five: the Hindi warning plays once for Cab A"></td>
+  </tr>
+  <tr>
+    <td><b>Lambda decides.</b> One compact snapshot in, one reason per cab out.</td>
+    <td><b>One voice.</b> Only Cab A hears “आगे घना कोहरा है”, once per visit.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/console-warning.png" alt="Console after a replay: Cab A warned and played once, B and C suppressed"></td>
+    <td><img src="docs/images/console-unknown.png" alt="Console after the feed is cut: status Unknown, history kept, no new warnings"></td>
+  </tr>
+  <tr>
+    <td><b>Dispatch console.</b> Live replay through local SigLIP and the SAM Lambda: one warning, two silent cabs.</td>
+    <td><b>Expiry.</b> When the feed stops for six seconds the road turns <b>Unknown</b>, never “clear”.</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/mobile-story.png" alt="Story on a phone" width="32%">
+  &nbsp;
+  <img src="docs/images/mobile-console.png" alt="Console on a phone" width="32%">
+</p>
 
 ## Quick start
 
-Clone the team’s development branch. All application code, sample inputs, saved predictions and test evidence are on `develop-synth`.
-
 ```bash
-git clone --branch develop-synth --single-branch https://github.com/SynthReaper/Kohra.git
+git clone https://github.com/SynthReaper/Kohra.git
 cd Kohra
 ```
 
@@ -49,7 +101,7 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 
 Open **Analyze photo**. Try [the Delhi fog photograph](frontend/public/delhi.jpg) with an 85 m test reading. Set the carriageway to **South**, enter 100–220 m for the zone, rename B to **HR27**, and select it as the monitored receiver. Keep the default positions. This time the expected counts are **0 / 1 / 0**.
 
-[![Southbound inspection showing playback for HR27 instead of A](evidence/inspection.png)](evidence/inspection.png)
+<img src="docs/images/console-inspection.png" alt="Southbound photo inspection: HR27 gets the one warning and plays it, A and C stay silent" width="100%">
 
 For independent inputs, use the [timestamped batch API](docs/inputs.md). Photo inspection advances the positions you enter. The stream endpoint expects timestamps and positions from the caller. Neither mode connects to a physical fleet by itself.
 
@@ -134,15 +186,31 @@ evidence/            measured results, screenshots and the demo video
 docs/                architecture, API guide, team workflow, story notes
 ```
 
-## Team
+## Contributors
+
+<div align="center">
+
+<a href="https://github.com/SynthReaper/Kohra/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=SynthReaper/Kohra" alt="Kohra contributors">
+</a>
+
+</div>
 
 | Contributor | Ownership | Cross-review |
 | --- | --- | --- |
 | [Aditya Goyal · @SynthReaper](https://github.com/SynthReaper) | Backend, AWS SAM and vision integration | Frontend |
 | [Jatin Pandey · @JayDev-27](https://github.com/JayDev-27) | Frontend, interaction design and video | Backend |
 
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md). New contributors appear here automatically.
+
 [Team workflow](docs/team.md) · [Recording guide](docs/video.md) · [Image, model and audio credits](frontend/public/credits.txt)
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
 
 Code is released under the MIT License. Photographs, audio and fonts keep the licences listed in the credits file.
+
+<div align="center">
+
+[Back to top ↑](#readme)
+
+</div>
