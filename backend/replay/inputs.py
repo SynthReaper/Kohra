@@ -33,6 +33,7 @@ class Position(Strict):
 
 
 class Observation(Strict):
+    offsetMs: int | None = Field(default=None, ge=0, le=3600000)
     sourceId: Name
     visibilityM: float = Field(ge=0, le=100000)
     image: str = Field(min_length=16, max_length=6000000)
@@ -56,7 +57,7 @@ class Observation(Strict):
 class Input(Strict):
     stationAt: Millis | None = None
     requestId: Name
-    source: Literal["inspection", "stream"]
+    source: Literal["inspection", "stream", "recording"]
     zone: Zone
     monitor: Name
     observation: Observation

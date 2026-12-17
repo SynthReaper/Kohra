@@ -525,7 +525,8 @@
             "type": "string",
             "enum": [
               "inspection",
-              "stream"
+              "stream",
+              "recording"
             ],
             "title": "Source"
           },
@@ -554,6 +555,19 @@
       },
       "Observation": {
         "properties": {
+          "offsetMs": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3600000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offsetms"
+          },
           "sourceId": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9_-]{1,32}$",

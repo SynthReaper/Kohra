@@ -1,0 +1,109 @@
+import type { Input, Vehicle } from "./client";
+export type Point = {
+  offsetMs: number;
+  visibilityM: number;
+  vehicles: Vehicle[];
+};
+export type Recording = { file: File; points: Point[] };
+export const header = "seconds,visibilityM,id,direction,m,speedMps";
+export function parseTrace(csv: string, duration: number, segment: string) {
+  const lines = csv.trim().split(/\r?\n/);
+  if (lines.shift()?.trim() !== header)
+    throw Error("Expected CSV columns " + header);
+  const points: Point[] = [];
+  for (const [index, line] of lines.entries()) {
+    const cells = line.split(",").map((v) => v.trim());
+    const [time, visibility, id, direction, position, speed] = cells;
+    const offsetMs = Math.round(Number(time) * 1000),
+      visibilityM = Number(visibility),
+      m = Number(position),
+      speedMps = Number(speed);
+    const fail = (why: string) =>
+      Error("CSV line " + (index + 2) + " · " + why);
+    if (
+      cells.length !== 6 ||
+      ![time, visibility, position, speed].every((x) =>
+        /^\d+(\.\d+)?$/.test(x),
+      ) ||
+      !/^[\w-]{1,32}$/.test(id) ||
+      (direction !== "N" && direction !== "S")
+    )
+      throw fail(
+        "Use six fields, numeric measurements, a vehicle ID and N or S.",
+      );
+    if (
+      !Number.isFinite(duration) ||
+      offsetMs >= duration * 1000 ||
+      offsetMs > 3600000 ||
+      visibilityM > 100000 ||
+      m > 1000000 ||
+      speedMps > 80
+    )
+      throw fail("Check video duration and measurement ranges.");
+    let point = points.at(-1);
+    if (point && point.offsetMs > offsetMs)
+      throw fail("Sort by increasing seconds.");
+    if (!point || point.offsetMs !== offsetMs) {
+      point = { offsetMs, visibilityM, vehicles: [] };
+      points.push(point);
+      if (points.length > 100) throw fail("Maximum 100 timestamps.");
+    }
+    if (
+      point.vehicles.length >= 500 ||
+      point.visibilityM !== visibilityM ||
+      point.vehicles.some((v) => v.id === id)
+    )
+      throw fail("Use one visibility and up to 500 unique IDs per timestamp.");
+    point.vehicles.push({ id, segment, direction, m, speedMps });
+  }
+  if (!points.length) throw Error("Add at least one measurement.");
+  return points;
+}
+
+export async function readFrame(
+  file: File,
+  point: Point,
+): Promise<Input["observation"]> {
+  const video = document.createElement("video");
+  const src = URL.createObjectURL(file);
+  video.muted = true;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const fail = () => {
+        clearTimeout(timer);
+        reject(
+          Error("Cannot decode frame. Use a browser-supported MP4 or WebM."),
+        );
+      };
+      const timer = setTimeout(fail, 12000);
+      video.onerror = fail;
+      video.onloadedmetadata = () => {
+        video.currentTime = point.offsetMs / 1000;
+      };
+      video.onseeked = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      video.src = src;
+    });
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(
+      1,
+      1280 / Math.max(video.videoWidth, video.videoHeight),
+    );
+    canvas.width = video.videoWidth * scale;
+    canvas.height = video.videoHeight * scale;
+    canvas
+      .getContext("2d")!
+      .drawImage(video, 0, 0, canvas.width, canvas.height);
+    return {
+      ...point,
+      sourceId: "clip_" + point.offsetMs,
+      image: canvas.toDataURL("image/jpeg", 0.9).split(",")[1],
+    };
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(src);
+  }
+}

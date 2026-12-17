@@ -48,7 +48,7 @@ def fetch():
     response = httpx.get(
         URL,
         verify=ssl.create_default_context(),
-        timeout=6,
+        timeout=4,
         headers={"User-Agent": "Kohra/1.0 github.com/SynthReaper/Kohra"},
     )
     return parse(response.raise_for_status().json(), time.time())
@@ -60,12 +60,20 @@ async def reports() -> list[Report]:
         if time.monotonic() >= _retry:
             _retry = time.monotonic() + 90
             _cache = []
-            try:
-                _cache = await asyncio.to_thread(fetch)
-            except (httpx.HTTPError, ValueError, OSError):
-                pass
+            for attempt in range(2):
+                try:
+                    _cache = await asyncio.to_thread(fetch)
+                    break
+                except (httpx.TimeoutException, httpx.NetworkError):
+                    if not attempt:
+                        await asyncio.sleep(0.3)
+                except (httpx.HTTPError, ValueError, OSError):
+                    break
+            if not _cache:
+                _retry = time.monotonic() + 10
         if not _cache:
             raise HTTPException(
-                503, "No recent metric VIDP reports available. Retry later."
+                503,
+                "No recent VIDP reports available. Retry in 10 seconds or choose manual simulation.",
             )
         return _cache

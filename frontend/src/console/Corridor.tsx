@@ -1,5 +1,13 @@
+import { readRoute } from "./route";
 import { memo, useState, useId } from "react";
-import { Plus, Minus, LocateFixed, Maximize2, Minimize2 } from "lucide-react";
+import {
+  FileUp,
+  Plus,
+  Minus,
+  LocateFixed,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
 import type { Vehicle, Zone } from "./client";
 
 // A synthetic basemap. All geometry is in local route metres, never lat/lon.
@@ -120,18 +128,23 @@ export function Corridor({
   vehicles,
   zone,
   stale,
+  confirmed,
   selected,
   select,
 }: {
   vehicles: Vehicle[];
   zone: Zone;
   stale: boolean;
+  confirmed: boolean;
   selected: string;
   select: (v: string) => void;
 }) {
   const uid = useId().replaceAll(":", "");
   const [zoom, setZoom] = useState(1),
     [wide, enlarge] = useState(false);
+  const [track, route] = useState<ReturnType<typeof readRoute>>(),
+    [issue, problem] = useState("");
+  const mapped = track && track.length >= zone.endM ? track : null;
   const low = Math.min(zone.startM - 100, ...vehicles.map((v) => v.m)),
     high = Math.max(zone.endM + 100, ...vehicles.map((v) => v.m));
   const offset =
@@ -154,7 +167,7 @@ export function Corridor({
     width,
     height,
   ];
-  const amber = stale ? "#9aa8ba" : "#0d53af";
+  const amber = !confirmed ? "#9aa8ba" : "#0d53af";
   const visible =
     vehicles.length <= 14
       ? vehicles
@@ -164,225 +177,354 @@ export function Corridor({
           .concat(vehicles.filter((v) => v.id === selected));
   return (
     <div className={"canvas" + (wide ? " enlarged" : "")}>
-      <svg
-        viewBox={bounds.join(" ")}
-        preserveAspectRatio="none"
-        className="road"
-        aria-label="Schematic corridor and vehicle positions"
-      >
-        <defs>
-          <linearGradient id={uid + "fade"} x2="0" y2="1">
-            <stop stopColor="#ffffff" stopOpacity=".7" />
-            <stop offset=".35" stopOpacity="0" />
-            <stop offset=".7" stopOpacity="0" />
-            <stop offset="1" stopColor="#ffffff" stopOpacity=".55" />
-          </linearGradient>
-          <radialGradient id={uid + "fog"}>
-            <stop stopColor="#ffffff" stopOpacity=".9" />
-            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-          </radialGradient>
-          <pattern
-            id={uid + "hatch"}
-            width="12"
-            height="12"
-            patternTransform="rotate(35)"
-            patternUnits="userSpaceOnUse"
-          >
-            <path d="M0 0V12" stroke={amber} strokeWidth="4" opacity=".5" />
-          </pattern>
-        </defs>
-        <Land />
-        <rect width="1000" height="460" fill={"url(#" + uid + "fade)"} />
-        <g fill="none">
-          {[
-            [50, "#7d8da3"],
-            [45, "#f4f8fb"],
-            [42, "#bccad8"],
-            [4, "#8394aa"],
-          ].map(([w, col]) => (
-            <path key={w} d={path} stroke={String(col)} strokeWidth={w} />
-          ))}
-          <path
-            d={path}
-            stroke="#ffffff"
-            strokeWidth="1.3"
-            strokeDasharray="7 5"
-          />
-          <path
-            d={road(left, right)}
-            stroke={amber}
-            strokeWidth="48"
-            opacity=".14"
-          />
-          <path
-            d={road(left, right)}
-            stroke={"url(#" + uid + "hatch)"}
-            strokeWidth="44"
-          />
-          <path
-            d={road(left, right)}
-            stroke={amber}
-            strokeWidth="3"
-            transform={
-              "translate(0 " + (zone.direction === "N" ? 13 : -13) + ")"
-            }
-          />
-        </g>
-        {Array.from({ length: 12 }, (_, i) => 60 + i * 86).map((x) => (
-          <g
-            key={x}
-            transform={
-              "translate(" + x + " " + y(x) + ") rotate(" + heading(x) + ")"
-            }
-            stroke="#ffffff"
-            strokeWidth="2"
+      {mapped ? (
+        <svg
+          className="road"
+          aria-label="Imported route and recorded positions"
+          viewBox={[500 - width / 2, 230 - height / 2, width, height].join(" ")}
+        >
+          <polyline
+            points={mapped.path()}
             fill="none"
-            opacity=".95"
-          >
-            <path d="M-3 7l5 5-5 5 M3 -7l-5 -5 5 -5" />
-          </g>
-        ))}
-        <g
-          transform={
-            "translate(" +
-            middle +
-            " " +
-            y(middle) +
-            ") rotate(" +
-            heading(middle) +
-            ")"
-          }
-        >
-          {Array.from({ length: 45 }, (_, i) => (
-            <ellipse
-              key={i}
-              cx={Math.sin(i * 4.35) * (right - left) * 0.48}
-              cy={Math.cos(i * 8) * 40}
-              rx={48 + (i % 6) * 8}
-              ry={11 + (i % 5) * 6}
-              opacity=".3"
-              fill={"url(#" + uid + "fog)"}
-            />
-          ))}
-        </g>
-        {[left, right].map((x) => (
-          <g
-            key={x}
-            transform={
-              "translate(" + x + " " + y(x) + ") rotate(" + heading(x) + ")"
-            }
-            stroke={amber}
-          >
-            <path d="M0 -49V49" strokeDasharray="4 3" strokeWidth="2" />
-            <circle cy="-49" r="3" fill={amber} />
-            <circle cy="49" r="3" fill={amber} />
-          </g>
-        ))}
-        <g
-          transform={
-            "translate(" +
-            Math.min(902, Math.max(middle, 98)) +
-            " " +
-            Math.max(40, y(middle) - 90) +
-            ")"
-          }
-        >
-          <rect
-            x="-87"
-            y="-18"
-            width="174"
-            height="36"
-            rx="4.3"
-            stroke={amber}
-            fill="#ffffff"
+            stroke="#8096ad"
+            strokeWidth="20"
+            strokeLinejoin="round"
           />
-          <text
-            fill={amber}
-            fontWeight="600"
-            textAnchor="middle"
-            y="5"
-            fontSize="14"
-            className="maplabel"
-          >
-            {stale ? "Last zone" : "Fog zone"} ·{" "}
-            {Math.round(zone.endM - zone.startM)} m
-          </text>
-        </g>
-        {visible.map((v, i) => {
-          const x = project(v.m),
-            south = v.direction === "S",
-            cy = y(x) + (south ? -12 : 12),
-            h = south ? -71 : 71,
-            focus = selected === v.id,
-            col = focus ? "#0d53af" : south ? "#6b7a90" : "#ffffff";
-          return (
-            <g
-              key={v.id}
-              onClick={() => select(v.id)}
-              style={{ cursor: "pointer" }}
-              transform={"translate(" + x + " " + cy + ")"}
-            >
-              <g transform={"rotate(" + (heading(x) + (south ? 180 : 0)) + ")"}>
-                {focus && (
-                  <circle
-                    r="30"
-                    fill={col}
-                    fillOpacity=".12"
-                    stroke={col}
-                    strokeOpacity=".55"
-                  />
+          <polyline
+            points={mapped.path()}
+            fill="none"
+            stroke="white"
+            strokeDasharray="7 6"
+            strokeWidth="2"
+          />
+          <polyline
+            points={mapped.path(zone.startM, zone.endM)}
+            fill="none"
+            stroke={amber}
+            strokeWidth="22"
+            opacity=".8"
+          />
+          {vehicles.map((v) => {
+            const pt = mapped.at(v.m);
+            if (!pt) return null;
+            const focus = v.id === selected;
+            return (
+              <g
+                key={v.id}
+                transform={"translate(" + pt.x + " " + pt.y + ")"}
+                onClick={() => select(v.id)}
+                style={{ cursor: "pointer" }}
+              >
+                <title>
+                  {v.id} · {v.direction} · {v.m} m
+                </title>
+                <circle
+                  r={focus ? 12 : 8}
+                  stroke="#fff"
+                  strokeWidth="2"
+                  fill={focus ? "#0d53af" : "#334761"}
+                />
+                {(focus || vehicles.length <= 10) && (
+                  <text
+                    x={v.direction === "N" ? 18 : -18}
+                    y="5"
+                    textAnchor={v.direction === "N" ? "start" : "end"}
+                    fontSize="16"
+                    fontWeight="600"
+                    fill="#122344"
+                  >
+                    {v.id.slice(0, 8)} · {v.direction}
+                  </text>
                 )}
-                <rect
-                  x="-21"
-                  y="-10"
-                  width="42"
-                  height="20"
-                  rx="4"
-                  fill="#0c1a34"
-                />
-                <rect x="-19" y="-8" width="26" height="16" rx="2" fill={col} />
-                <path d="M9 -8H16L21 -4V4L16 8H9Z" fill={col} />
-                <path d="M15 -6L18 -4V4L15 6Z" fill="#0c1a34" />
-                <path
-                  d="M-15 -4H3M-15 0H3M-15 4H3"
-                  stroke="#0c1a34"
-                  opacity=".22"
-                />
               </g>
-              {(vehicles.length < 6 || focus) && (
-                <>
-                  <path
-                    d={"M0 " + (south ? -15 : 15) + "V" + h}
-                    stroke={focus ? col : "#0c1a34"}
-                    strokeOpacity={focus ? 1 : 0.45}
-                    strokeWidth="1.5"
+            );
+          })}
+        </svg>
+      ) : (
+        <svg
+          viewBox={bounds.join(" ")}
+          preserveAspectRatio="none"
+          className="road"
+          aria-label="Schematic corridor and vehicle positions"
+        >
+          <defs>
+            <linearGradient id={uid + "fade"} x2="0" y2="1">
+              <stop stopColor="#ffffff" stopOpacity=".7" />
+              <stop offset=".35" stopOpacity="0" />
+              <stop offset=".7" stopOpacity="0" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity=".55" />
+            </linearGradient>
+            <radialGradient id={uid + "fog"}>
+              <stop stopColor="#ffffff" stopOpacity=".9" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            </radialGradient>
+            <pattern
+              id={uid + "hatch"}
+              width="12"
+              height="12"
+              patternTransform="rotate(35)"
+              patternUnits="userSpaceOnUse"
+            >
+              <path d="M0 0V12" stroke={amber} strokeWidth="4" opacity=".5" />
+            </pattern>
+          </defs>
+          <Land />
+          <rect width="1000" height="460" fill={"url(#" + uid + "fade)"} />
+          <g fill="none">
+            {[
+              [50, "#7d8da3"],
+              [45, "#f4f8fb"],
+              [42, "#bccad8"],
+              [4, "#8394aa"],
+            ].map(([w, col]) => (
+              <path key={w} d={path} stroke={String(col)} strokeWidth={w} />
+            ))}
+            <path
+              d={path}
+              stroke="#ffffff"
+              strokeWidth="1.3"
+              strokeDasharray="7 5"
+            />
+            <path
+              d={road(left, right)}
+              stroke={amber}
+              strokeWidth="48"
+              opacity=".14"
+            />
+            <path
+              d={road(left, right)}
+              stroke={"url(#" + uid + "hatch)"}
+              strokeWidth="44"
+            />
+            <path
+              d={road(left, right)}
+              stroke={amber}
+              strokeWidth="3"
+              transform={
+                "translate(0 " + (zone.direction === "N" ? 13 : -13) + ")"
+              }
+            />
+          </g>
+          {Array.from({ length: 12 }, (_, i) => 60 + i * 86).map((x) => (
+            <g
+              key={x}
+              transform={
+                "translate(" + x + " " + y(x) + ") rotate(" + heading(x) + ")"
+              }
+              stroke="#ffffff"
+              strokeWidth="2"
+              fill="none"
+              opacity=".95"
+            >
+              <path d="M-3 7l5 5-5 5 M3 -7l-5 -5 5 -5" />
+            </g>
+          ))}
+          <g
+            transform={
+              "translate(" +
+              middle +
+              " " +
+              y(middle) +
+              ") rotate(" +
+              heading(middle) +
+              ")"
+            }
+          >
+            {confirmed &&
+              Array.from({ length: 45 }, (_, i) => (
+                <ellipse
+                  key={i}
+                  cx={Math.sin(i * 4.35) * (right - left) * 0.48}
+                  cy={Math.cos(i * 8) * 40}
+                  rx={48 + (i % 6) * 8}
+                  ry={11 + (i % 5) * 6}
+                  opacity=".3"
+                  fill={"url(#" + uid + "fog)"}
+                />
+              ))}
+          </g>
+          {[left, right].map((x) => (
+            <g
+              key={x}
+              transform={
+                "translate(" + x + " " + y(x) + ") rotate(" + heading(x) + ")"
+              }
+              stroke={amber}
+            >
+              <path d="M0 -49V49" strokeDasharray="4 3" strokeWidth="2" />
+              <circle cy="-49" r="3" fill={amber} />
+              <circle cy="49" r="3" fill={amber} />
+            </g>
+          ))}
+          <g
+            transform={
+              "translate(" +
+              Math.min(902, Math.max(middle, 98)) +
+              " " +
+              Math.max(40, y(middle) - 90) +
+              ")"
+            }
+          >
+            <rect
+              x="-87"
+              y="-18"
+              width="174"
+              height="36"
+              rx="4.3"
+              stroke={amber}
+              fill="#ffffff"
+            />
+            <text
+              fill={amber}
+              fontWeight="600"
+              textAnchor="middle"
+              y="5"
+              fontSize="14"
+              className="maplabel"
+            >
+              {stale ? "Last zone" : confirmed ? "Fog zone" : "Test zone"} ·{" "}
+              {Math.round(zone.endM - zone.startM)} m
+            </text>
+          </g>
+          {visible.map((v, i) => {
+            const x = project(v.m),
+              south = v.direction === "S",
+              cy = y(x) + (south ? -12 : 12),
+              h = south ? -71 : 71,
+              focus = selected === v.id,
+              col = focus ? "#0d53af" : south ? "#6b7a90" : "#ffffff";
+            return (
+              <g
+                key={v.id}
+                onClick={() => select(v.id)}
+                style={{ cursor: "pointer" }}
+                transform={"translate(" + x + " " + cy + ")"}
+              >
+                <g
+                  transform={"rotate(" + (heading(x) + (south ? 180 : 0)) + ")"}
+                >
+                  {focus && (
+                    <circle
+                      r="30"
+                      fill={col}
+                      fillOpacity=".12"
+                      stroke={col}
+                      strokeOpacity=".55"
+                    />
+                  )}
+                  <rect
+                    x="-21"
+                    y="-10"
+                    width="42"
+                    height="20"
+                    rx="4"
+                    fill="#0c1a34"
                   />
                   <rect
-                    x="-43"
-                    y={h - 16}
-                    width="86"
-                    height="32"
-                    rx="4.3"
-                    fill={focus ? col : "#ffffff"}
-                    stroke={focus ? col : "rgba(12,26,52,.22)"}
+                    x="-19"
+                    y="-8"
+                    width="26"
+                    height="16"
+                    rx="2"
+                    fill={col}
                   />
-                  <text
-                    y={h + 5}
-                    fill={focus ? "#ffffff" : "#0c1a34"}
-                    fontSize="13"
-                    textAnchor="middle"
-                    fontWeight="600"
-                    className="maplabel"
-                  >
-                    {v.id.length < 4 ? "Cab " + v.id : v.id.slice(0, 8)}
-                  </text>
-                </>
-              )}
-            </g>
-          );
-        })}
-      </svg>
+                  <path d="M9 -8H16L21 -4V4L16 8H9Z" fill={col} />
+                  <path d="M15 -6L18 -4V4L15 6Z" fill="#0c1a34" />
+                  <path
+                    d="M-15 -4H3M-15 0H3M-15 4H3"
+                    stroke="#0c1a34"
+                    opacity=".22"
+                  />
+                </g>
+                {(vehicles.length < 6 || focus) && (
+                  <>
+                    <path
+                      d={"M0 " + (south ? -15 : 15) + "V" + h}
+                      stroke={focus ? col : "#0c1a34"}
+                      strokeOpacity={focus ? 1 : 0.45}
+                      strokeWidth="1.5"
+                    />
+                    <rect
+                      x="-43"
+                      y={h - 16}
+                      width="86"
+                      height="32"
+                      rx="4.3"
+                      fill={focus ? col : "#ffffff"}
+                      stroke={focus ? col : "rgba(12,26,52,.22)"}
+                    />
+                    <text
+                      y={h + 5}
+                      fill={focus ? "#ffffff" : "#0c1a34"}
+                      fontSize="13"
+                      textAnchor="middle"
+                      fontWeight="600"
+                      className="maplabel"
+                    >
+                      {v.id.length < 4 ? "Cab " + v.id : v.id.slice(0, 8)}
+                    </text>
+                  </>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      )}
+      <div
+        className="routefile"
+        hidden={!track && !issue}
+        style={{ display: !track && !issue ? "none" : undefined }}
+      >
+        <label>
+          {track ? "Replace route" : "Load route"}
+          <input
+            id={uid + "track"}
+            aria-label="GeoJSON route"
+            type="file"
+            accept=".geojson,.json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              e.target.value = "";
+              try {
+                if (file.size > 2000000) throw Error("Use a track below 2 MB.");
+                route(readRoute(await file.text()));
+                problem("");
+                setZoom(1);
+              } catch (e) {
+                problem(String(e));
+              }
+            }}
+          />
+        </label>
+        {track && (
+          <button
+            onClick={() => {
+              route(undefined);
+              problem("");
+              setZoom(1);
+            }}
+          >
+            Reset
+          </button>
+        )}
+        <small>
+          {issue ||
+            (track && !mapped
+              ? "Track ends before zone"
+              : mapped
+                ? "North up · " + Math.round(mapped.length) + " m"
+                : "GeoJSON · south to north")}
+        </small>
+      </div>
       <div className="maptools">
+        <button
+          title="Load route · GeoJSON south to north"
+          aria-label="Load route"
+          onClick={() => document.getElementById(uid + "track")?.click()}
+        >
+          <FileUp />
+        </button>
         {[
           [Plus, () => setZoom(Math.min(2.5, zoom + 0.5)), "Zoom in"],
           [Minus, () => setZoom(Math.max(1, zoom - 0.5)), "Zoom out"],
@@ -394,14 +536,28 @@ export function Corridor({
           </button>
         ))}
       </div>
-      <div className="mapfoot">
-        <span>← South</span>
-        <span>
-          {vehicles.length > 14 ? "14 of " + vehicles.length + " shown · " : ""}
-          Schematic · {zone.id}
-        </span>
-        <span>North →</span>
-      </div>
+      {mapped ? (
+        <div className="mapfoot">
+          <span>
+            Imported route · {vehicles.filter((v) => !mapped.at(v.m)).length}{" "}
+            off track
+          </span>
+          <span>
+            {zone.direction} · {zone.startM}–{zone.endM} m
+          </span>
+        </div>
+      ) : (
+        <div className="mapfoot">
+          <span>← South</span>
+          <span>
+            {vehicles.length > 14
+              ? "14 of " + vehicles.length + " shown · "
+              : ""}
+            Schematic · {zone.id}
+          </span>
+          <span>North →</span>
+        </div>
+      )}
     </div>
   );
 }
