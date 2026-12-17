@@ -1,0 +1,15 @@
+Transform: AWS::Serverless-2016-10-31
+Resources:
+  DecideWarning:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: decision.handler
+      Runtime: python3.12
+      CodeUri: ../policy/
+      Timeout: 10
+      Events:
+        Evaluate:
+          Type: Api
+          Properties:
+            Path: /evaluate
+            Method: post

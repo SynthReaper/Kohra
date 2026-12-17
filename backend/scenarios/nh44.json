@@ -1,0 +1,8 @@
+{
+ "zone":{"id":"nh44-demo","direction":"N","startM":1000,"endM":1300},
+ "vehicles":[{"id":"A","direction":"N","m":370,"speedMps":15},
+             {"id":"B","direction":"S","m":424,"speedMps":12},
+             {"id":"C","direction":"N","m":1422,"speedMps":14}],
+ "sensorM":[800,100],
+ "frames":["dawn","delhi"]
+}
