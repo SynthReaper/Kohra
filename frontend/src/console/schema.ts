@@ -220,7 +220,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "inspection" | "stream";
+            source: "inspection" | "stream" | "recording";
             zone: components["schemas"]["Zone"];
             /** Monitor */
             monitor: string;
@@ -228,6 +228,8 @@ export interface components {
         };
         /** Observation */
         Observation: {
+            /** Offsetms */
+            offsetMs?: number | null;
             /** Sourceid */
             sourceId: string;
             /** Visibilitym */

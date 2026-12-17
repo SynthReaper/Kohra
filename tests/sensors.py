@@ -40,7 +40,7 @@ def verify():
         page.get_by_text("Sensor inputs").click()
         page.locator(".inspect select").first.select_option("station")
         page.locator(".report code").wait_for()
-        page.locator("input[type=file]").set_input_files("frontend/public/delhi.jpg")
+        page.get_by_label("Road photo").set_input_files("frontend/public/delhi.jpg")
         page.screenshot(path=".local/station-input.png")
         page.locator(".apply").click()
         page.locator("aside.report").wait_for()

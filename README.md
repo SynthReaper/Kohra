@@ -97,6 +97,10 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 4. Select **Restore feed**. Cab A should stay at one playback. Use **Event log** or the download button to inspect the history.
 5. In settings, end the replay and select **Saved predictions** and **Simulate blocked audio**. Verify that an authorized warning can have zero plays.
 
+### Test your own recording
+
+Open **Sensor inputs → Video + CSV** to pair a local clip with timestamped visibility and vehicle measurements. Use the corridor upload button for an optional GeoJSON track. Review decisions by minute and export the audit. The [recording guide](docs/inputs.md#recorded-video-and-fleet-measurements) includes the CSV format, limits and an integration test.
+
 ### Try observed visibility
 
 Open **Sensor inputs → Delhi airport**. Select a timestamped [NOAA airport observation](https://aviationweather.gov/data/api/), then upload a photo or take a camera snapshot. Try a foggy photo when the selected report exceeds 200 m. A fog-positive model result should produce **Conflict** and zero warnings. Export the audit JSON to inspect the original report and each vehicle decision. This is a simulation with airport data and a separate photo. It cannot establish visibility at Panipat.

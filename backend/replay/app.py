@@ -146,6 +146,7 @@ def release(r):
 @app.get("/api/health")
 async def health():
     return {
+        "consoleVersion": 2,
         "vision": vision,
         "policy": policy_status,
         "activeJobs": len(tasks),
@@ -227,7 +228,7 @@ async def inputs(data: Input, x_session: str = Header()):
 @app.post("/api/runs/{rid}/observations")
 async def observation(rid: str, data: Observation, x_session: str = Header()):
     r = owner(x_session, rid)
-    if r.scene != "stream":
+    if r.scene not in ("stream", "recording"):
         raise HTTPException(409, "A stream is required")
     reserve(x_session)
     blob = accept(r, data)
@@ -257,6 +258,13 @@ async def audit(rid: str, x_session: str = Header()):
         "scene": r.scene,
         "snapshot": r.snapshot(),
         "recentSamples": result,
+        "events": [
+            dict(row)
+            for row in db.execute(
+                "SELECT ms,message FROM log WHERE run=? ORDER BY id DESC LIMIT 2000",
+                (rid,),
+            )
+        ],
     }
 
 

@@ -8,7 +8,7 @@ Choose **Sensor inputs → Manual simulation** in the dashboard. Supply a JPEG o
 
 ## Observed visibility in a simulation
 
-Choose **Sensor inputs → Delhi airport** to request the previous six hours of [NOAA METAR observations](https://aviationweather.gov/data/api/) from VIDP. The server queries a fixed station, caches results for 90 seconds and sends no photos or vehicle data to NOAA. It reads explicit prevailing visibility in metres from supported reports and skips ambiguous or open-ended values. If the feed fails, retry after 90 seconds. No synthetic values are substituted.
+Choose **Sensor inputs → Delhi airport** to request the previous six hours of [NOAA METAR observations](https://aviationweather.gov/data/api/) from VIDP. The server queries a fixed station, caches results for 90 seconds and sends no photos or vehicle data to NOAA. It reads explicit prevailing visibility in metres from supported reports and skips ambiguous or open-ended values. If the feed fails, retry after 10 seconds. No synthetic values are substituted.
 
 Choose a report and upload a road photo or take a camera snapshot. The report time is displayed in your browser's time zone. The airport and image may be far apart in space and time. All decisions and audio in this mode are hypothetical. The six-second expiry applies to the simulation clock. The original report and observation time stay in the audit export.
 
@@ -23,6 +23,26 @@ Choose **Sensor inputs → Camera + USB visibility sensor** in a desktop browser
 ```
 
 One submission opens the camera and port, pairs a frame with a reading less than two seconds old, and closes both. No microphone is used. The frame timestamp records browser capture time. The browser sends simulated vehicle positions in a single stream packet. At two seconds the positions expire for playback eligibility. The device identity, calibration and location are operator responsibilities. Use the API below for repeated observations with independent vehicle timestamps.
+
+## Recorded video and fleet measurements
+
+Open **Sensor inputs → Video + CSV** on the local console. Select a browser-playable MP4 or WebM. Load a CSV or paste plain rows. The downloadable example uses synthetic measurements and needs a clip longer than 60 seconds. Replace the values with your own observations.
+
+```csv
+seconds,visibilityM,id,direction,m,speedMps
+0,700,F1,N,150,12
+0,700,F2,S,850,10
+60,120,F1,N,870,12
+60,120,F2,S,250,10
+```
+
+- Sort by seconds from the start of the clip. Each timestamp must fall inside the clip and within the first hour. Use up to 100 timestamps with at most 500 unique vehicle IDs per timestamp. Repeat the same visibility for every vehicle at that instant.
+- Positions are metres from the south end. Speeds are metres per second. Choose the monitored vehicle from the first group and set the affected carriageway and zone.
+- The browser seeks to each timestamp, then sends one frame and the corresponding rows to local inference and SAM. Processing is accelerated. The six-second evidence timeout runs on the processing clock. The audit keeps the original media offset separately. Skipped intervals are unobserved. Run each fog episode separately because warning deduplication spans the run.
+- Open **Review decisions** to filter by video minute and inspect warnings, conflicts and suppression reasons. The processing timeline uses elapsed run time. JSON export includes up to 100 samples and 2,000 recent events.
+- Use the upload icon on the corridor to load a GeoJSON LineString or a Feature containing one, ordered south to north in longitude and latitude. The viewer uses approximate local distances for routes up to 100 km. The line is a display aid. The policy uses the entered zone and metre positions. The viewer cannot verify colocation or authenticity.
+
+To run the optional integration check with Chrome and FFmpeg installed, run `.venv/Scripts/python tests/recording.py` against the local stack. It uses a repeated still and changing measurements to isolate policy behavior.
 
 ## Timestamped input
 

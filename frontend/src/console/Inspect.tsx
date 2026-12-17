@@ -181,6 +181,7 @@ export function Inspect({
               <code>{station.raw}</code>
             </>
           )}
+          {!station && msg && <p role="alert">{msg}</p>}
           {!station && (
             <button type="button" disabled={waiting} onClick={load}>
               {waiting ? "Loading reports…" : "Retry"}
@@ -332,7 +333,7 @@ export function Inspect({
           </button>
         </div>
       ))}
-      {msg && <p role="alert">{msg}</p>}
+      {msg && (mode !== "station" || station) && <p role="alert">{msg}</p>}
       <div className="formend">
         <button
           type="button"

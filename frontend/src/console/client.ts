@@ -20,6 +20,7 @@ export type Input = components["schemas"]["Input"];
 export type Report = components["schemas"]["Report"];
 export const reports = () => api<Report[]>("station");
 export type Snapshot = {
+  offsetMs?: number | null;
   station?: Report | null;
   monitor: string;
   sourceId: string;
@@ -53,13 +54,17 @@ export function valid(s: Snapshot, age: number) {
   );
 }
 const session = crypto.randomUUID();
-async function api<T>(path: string, body?: unknown): Promise<T> {
+export async function api<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch("/api/" + path, {
     method: body ? "POST" : "GET",
     headers: { "Content-Type": "application/json", "x-session": session },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(
-      path === "inputs" || path === "station" ? 8000 : 2000,
+      path === "station"
+        ? 15000
+        : path === "inputs" || path.endsWith("/audit")
+          ? 8000
+          : 2000,
     ),
   });
   // A static host answers /api with an HTML page: report that plainly instead of a JSON parse error.
@@ -87,7 +92,8 @@ export async function download(rid: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-export const health = () => api<{ vision: string; policy: string }>("health");
+export const health = () =>
+  api<{ consoleVersion?: number; vision: string; policy: string }>("health");
 export class Player {
   audio = new Audio(import.meta.env.BASE_URL + "kohra.mp3");
   armed = false;
@@ -173,6 +179,17 @@ export class Player {
       t,
     );
   }
+  async append(data: Input["observation"]) {
+    const run = this.state;
+    if (!run || this.stopped || run.scene !== "recording") return;
+    const sent = performance.now();
+    this.released.set(run.sample + 1, sent);
+    const result = await api<Snapshot>(
+      "runs/" + run.id + "/observations",
+      data,
+    );
+    if (this.state?.id === run.id && !this.stopped) this.apply(result, sent);
+  }
   async control(action: Control) {
     const s = this.state;
     if (!s || this.stopped) return;
@@ -202,7 +219,12 @@ export class Player {
       this.apply(s, t);
       if (s.id !== this.state?.id || this.stopped) return;
       const elapsed = s.nowMs - s.capturedMs;
-      if (s.scene === "inspection" || s.scene === "stream") return;
+      if (
+        s.scene === "recording" ||
+        s.scene === "inspection" ||
+        s.scene === "stream"
+      )
+        return;
       if (!s.feed || s.error || s.status === "PENDING" || this.pending) return;
       if (this.guided && s.sample === 2 && this.step < 2) {
         if (!this.next) this.next = performance.now() + 850;
