@@ -11,6 +11,7 @@ export function parseTrace(csv: string, duration: number, segment: string) {
   if (lines.shift()?.trim() !== header)
     throw Error("Expected CSV columns " + header);
   const points: Point[] = [];
+  const last = new Map<string, { offsetMs: number; m: number }>();
   for (const [index, line] of lines.entries()) {
     const cells = line.split(",").map((v) => v.trim());
     const [time, visibility, id, direction, position, speed] = cells;
@@ -54,6 +55,17 @@ export function parseTrace(csv: string, duration: number, segment: string) {
       point.vehicles.some((v) => v.id === id)
     )
       throw fail("Use one visibility and up to 500 unique IDs per timestamp.");
+    const previous = last.get(id);
+    if (
+      previous &&
+      Math.abs(m - previous.m) * 1000 >
+        80 * (offsetMs - previous.offsetMs) + 1e-6
+    )
+      throw fail(
+        id +
+          " moves faster than 80 m/s between timestamps. Check units and positions.",
+      );
+    last.set(id, { offsetMs, m });
     point.vehicles.push({ id, segment, direction, m, speedMps });
   }
   if (!points.length) throw Error("Add at least one measurement.");

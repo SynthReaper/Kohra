@@ -78,6 +78,7 @@ class Run:
         self.last_confirmed = None
         self.source_id = None
         self.offset = None
+        self.recorded_positions = {}
         self.issued_positions = {}
         if scene == "stream":
             self.origin -= 10
@@ -192,6 +193,20 @@ class Run:
             dict(v.model_dump(exclude={"observedAt"}), atMs=stamp(v.observedAt, 2000))
             for v in obs.vehicles
         ]
+        if self.scene == "recording":
+            for v in obs.vehicles:
+                previous = self.recorded_positions.get(v.id)
+                if (
+                    previous
+                    and abs(v.m - previous[1]) * 1000
+                    > 80 * (obs.offsetMs - previous[0]) + 1e-6
+                ):
+                    raise ValueError(
+                        f"{v.id} moves faster than 80 m/s between timestamps"
+                    )
+            self.recorded_positions.update(
+                (v.id, (obs.offsetMs, v.m)) for v in obs.vehicles
+            )
         self.register(obs.sourceId, signature)
         self.offset = obs.offsetMs
         self.input_tracks = tracks

@@ -36,10 +36,11 @@ seconds,visibilityM,id,direction,m,speedMps
 60,120,F2,S,250,10
 ```
 
-- Sort by seconds from the start of the clip. Each timestamp must fall inside the clip and within the first hour. Use up to 100 timestamps with at most 500 unique vehicle IDs per timestamp. Repeat the same visibility for every vehicle at that instant.
+- Sort by seconds from the start of the clip. For each vehicle, a position change requiring more than 80 m/s is rejected. This checks the existing input speed limit across timestamps and cannot verify sensor accuracy. Each timestamp must fall inside the clip and within the first hour. Use up to 100 timestamps with at most 500 unique vehicle IDs per timestamp. Repeat the same visibility for every vehicle at that instant.
 - Positions are metres from the south end. Speeds are metres per second. Choose the monitored vehicle from the first group and set the affected carriageway and zone.
 - The browser seeks to each timestamp, then sends one frame and the corresponding rows to local inference and SAM. Processing is accelerated. The six-second evidence timeout runs on the processing clock. The audit keeps the original media offset separately. Skipped intervals are unobserved. Run each fog episode separately because warning deduplication spans the run.
 - Open **Review decisions** to filter by video minute and inspect warnings, conflicts and suppression reasons. The processing timeline uses elapsed run time. JSON export includes up to 100 samples and 2,000 recent events.
+- The schematic uses one scale across all recorded frames. Guided simulations reserve space for 90 seconds at a time, then expand the view. Disconnecting the evidence feed leaves simulated vehicle motion running.
 - Use the upload icon on the corridor to load a GeoJSON LineString or a Feature containing one, ordered south to north in longitude and latitude. The viewer uses approximate local distances for routes up to 100 km. The line is a display aid. The policy uses the entered zone and metre positions. The viewer cannot verify colocation or authenticity.
 
 To run the optional integration check with Chrome and FFmpeg installed, run `.venv/Scripts/python tests/recording.py` against the local stack. It uses a repeated still and changing measurements to isolate policy behavior.

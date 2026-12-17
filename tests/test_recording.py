@@ -38,3 +38,23 @@ def test_recordings_cannot_be_relabelled_as_live():
     obs.offsetMs = 1
     with pytest.raises(ValueError, match="recording mode"):
         run.ingest(obs, 0)
+
+
+def test_invalid_jump_cannot_replace_or_refresh_last_reading():
+    clock = [0.0]
+    run = Run(
+        database(":memory:"), "local", "test", "recording", clock=lambda: clock[0]
+    )
+    obs = Observation.model_validate(packet()["observation"])
+    obs.offsetMs = 0
+    run.ingest(obs, 0)
+    clock[0] = 7
+    obs.sourceId = "jump"
+    obs.offsetMs = 1000
+    obs.vehicles[0].m = 569
+    with pytest.raises(ValueError, match="80 m/s"):
+        run.ingest(obs, 7000)
+    assert run.n == 1 and run.offset == 0 and run.snapshot()["status"] == "UNKNOWN"
+    assert not run.warnings()
+    obs.vehicles[0].m = 570
+    assert run.ingest(obs, 7000)

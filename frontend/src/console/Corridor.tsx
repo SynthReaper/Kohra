@@ -126,6 +126,7 @@ function road(a: number, b: number) {
 const path = road(-70, 1080);
 export function Corridor({
   vehicles,
+  extent,
   zone,
   stale,
   confirmed,
@@ -133,6 +134,7 @@ export function Corridor({
   select,
 }: {
   vehicles: Vehicle[];
+  extent: { min: number; max: number };
   zone: Zone;
   stale: boolean;
   confirmed: boolean;
@@ -145,13 +147,8 @@ export function Corridor({
   const [track, route] = useState<ReturnType<typeof readRoute>>(),
     [issue, problem] = useState("");
   const mapped = track && track.length >= zone.endM ? track : null;
-  const low = Math.min(zone.startM - 100, ...vehicles.map((v) => v.m)),
-    high = Math.max(zone.endM + 100, ...vehicles.map((v) => v.m));
-  const offset =
-    zone.id === "nh44-demo" && zone.startM === 1000 && low >= -80 && high < 1770
-      ? 0
-      : low;
-  const span = offset === 0 ? Math.max(1700, high) : high - low;
+  const offset = extent.min,
+    span = extent.max - extent.min;
   const project = (m: number) => 85 + ((m - offset) / span) * 830;
   const left = project(zone.startM),
     right = project(zone.endM),
@@ -211,6 +208,8 @@ export function Corridor({
             return (
               <g
                 key={v.id}
+                data-vehicle={v.id}
+                data-metres={v.m}
                 transform={"translate(" + pt.x + " " + pt.y + ")"}
                 onClick={() => select(v.id)}
                 style={{ cursor: "pointer" }}
@@ -396,6 +395,8 @@ export function Corridor({
             return (
               <g
                 key={v.id}
+                data-vehicle={v.id}
+                data-metres={v.m}
                 onClick={() => select(v.id)}
                 style={{ cursor: "pointer" }}
                 transform={"translate(" + x + " " + cy + ")"}
@@ -553,7 +554,8 @@ export function Corridor({
             {vehicles.length > 14
               ? "14 of " + vehicles.length + " shown · "
               : ""}
-            Schematic · {zone.id}
+            Schematic · {zone.id} ·{" "}
+            {((extent.max - extent.min) / 1000).toFixed(2)} km
           </span>
           <span>North →</span>
         </div>
