@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/station": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports */
+        get: operations["reports_api_station_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -195,6 +212,8 @@ export interface components {
         };
         /** Input */
         Input: {
+            /** Stationat */
+            stationAt?: number | null;
             /** Requestid */
             requestId: string;
             /**
@@ -249,6 +268,15 @@ export interface components {
             kind: "started" | "ended" | "blocked";
             /** Latency */
             latency?: number | null;
+        };
+        /** Report */
+        Report: {
+            /** Observedat */
+            observedAt: number;
+            /** Visibilitym */
+            visibilityM: number;
+            /** Raw */
+            raw: string;
         };
         /** Start */
         Start: {
@@ -307,6 +335,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    reports_api_station_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Report"][];
+                };
+            };
+        };
+    };
     health_api_health_get: {
         parameters: {
             query?: never;

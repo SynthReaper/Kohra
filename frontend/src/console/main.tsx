@@ -195,7 +195,8 @@ function App() {
     [query, filter] = useState("");
   const vehicles = s?.vehicles ?? base?.vehicles ?? [],
     zone = s?.zone ?? base?.zone;
-  const inspection = s?.scene === "inspection";
+  const device = s?.scene === "stream";
+  const inspection = s?.scene === "inspection" || device;
   const focus =
     vehicles.find((v) => v.id === selected) ??
     vehicles.find((v) => v.id === s?.monitor) ??
@@ -205,7 +206,13 @@ function App() {
   const receipts = new Map(s?.warnings.map((w) => [w.cab, w]));
   const dist = (v: Vehicle) =>
     !zone ? 0 : zone.direction === "N" ? zone.startM - v.m : v.m - zone.endM;
-  const title = inspection ? "Photo inspection" : "Panipat corridor";
+  const title = device
+    ? "Sensor capture"
+    : s?.station
+      ? "Station simulation"
+      : inspection
+        ? "Photo inspection"
+        : "Panipat corridor";
   const cap = useSnow(title);
   async function analyze(input: Input, url: string) {
     if (model !== "ready") {
@@ -286,11 +293,11 @@ function App() {
           </a>
           <button
             className="upload"
-            onClick={() => show("Analyze a road image")}
+            onClick={() => show("Sensor and photo inputs")}
             disabled={!base || busy || sam !== "ready"}
           >
             <ScanLine />
-            Analyze photo
+            Sensor inputs
           </button>
           <button
             title="Replay settings"
@@ -306,8 +313,9 @@ function App() {
         <div className="heading">
           <div>
             <div className="kicker">
-              <span className="shield">NH 44</span> Haryana <ChevronRight />{" "}
-              {inspection ? "Custom inputs" : "Fleet replay"}
+              <span className="shield">{inspection ? "TEST" : "NH 44"}</span>{" "}
+              {inspection ? "Custom zone" : "Haryana"} <ChevronRight />{" "}
+              {inspection ? "Simulated fleet" : "Scripted fleet replay"}
             </div>
             <h1>
               <canvas className="pixel cap" ref={cap} aria-hidden />
@@ -370,7 +378,9 @@ function App() {
                 <span className="hint">{vehicles.length} vehicles</span>
                 <span className="spacer" />
                 <span role="status" className={"status " + status}>
-                  {statuses[status]}
+                  {s?.station && status === "CONFIRMED"
+                    ? "Simulated fog"
+                    : statuses[status]}
                 </span>
               </div>
               {zone && (
@@ -438,7 +448,9 @@ function App() {
                 />
                 <span>
                   {inspection
-                    ? "Uploaded image"
+                    ? device
+                      ? "Camera snapshot"
+                      : "User photo"
                     : "Recorded still · " +
                       (frame === "mist"
                         ? "Sri Lanka"
@@ -452,6 +464,7 @@ function App() {
                 <div>
                   <span>
                     <ScanLine />
+                    {stale ? "Last · " : ""}
                     {(s?.mode ?? mode) === "local" ? "Local AI" : "Saved AI"}
                   </span>
                   <b>
@@ -468,7 +481,13 @@ function App() {
                 <div>
                   <span>
                     <Eye />
-                    {inspection ? "Input visibility" : "Simulated visibility"}
+                    {device
+                      ? "Device visibility"
+                      : s?.station
+                        ? "VIDP observation"
+                        : inspection
+                          ? "Manual visibility"
+                          : "Simulated visibility"}
                   </span>
                   <b>{s ? s.visibility + " m" : "—"}</b>
                 </div>
@@ -502,11 +521,28 @@ function App() {
                         : (elapsed / 1000).toFixed(1) + " / 6 s"}
                   </b>
                 </div>
-                <progress max={6000} value={elapsed} />
+                <progress
+                  max={6000}
+                  value={s && !stale ? 6000 - elapsed : 0}
+                  aria-label="Remaining evidence lifetime"
+                />
               </div>
             </div>
           </section>
         </div>
+        {s?.station && (
+          <aside className="report">
+            <strong>
+              Simulation only · Delhi airport (VIDP) ·{" "}
+              {new Date(s.station.observedAt).toLocaleString()}
+            </strong>
+            <p>
+              NOAA airport visibility paired with a separate photo. This result
+              describes a hypothetical event.
+            </p>
+            <code>{s.station.raw}</code>
+          </aside>
+        )}
         <section className="fleet">
           <Drift />
           <div className="clip">
@@ -673,7 +709,7 @@ function App() {
                   <b>{warn.latency != null ? warn.latency + " ms" : "—"}</b>
                 </span>
                 <span>
-                  Estimated lead{" "}
+                  Est. lead at playback{" "}
                   <b>{warn.lead != null ? warn.lead + " s" : "—"}</b>
                 </span>
               </div>
@@ -684,7 +720,11 @@ function App() {
           <span>
             <Activity />
             {inspection
-              ? "Photo inspection · simulated motion"
+              ? device
+                ? "Camera + serial input · simulated fleet"
+                : s?.station
+                  ? "Airport observation + unrelated photo · simulation only"
+                  : "Photo inspection · simulated motion"
               : guided
                 ? "Guided replay · automatic duplicate and feed cut"
                 : "Manual replay controls"}{" "}
@@ -699,7 +739,7 @@ function App() {
         </footer>
       </main>
       <dialog
-        className={panel === "Analyze a road image" ? "large" : ""}
+        className={panel === "Sensor and photo inputs" ? "large" : ""}
         ref={dialog}
         onCancel={() => show("")}
       >
@@ -710,7 +750,7 @@ function App() {
             <X />
           </button>
         </div>
-        {panel === "Analyze a road image" && base ? (
+        {panel === "Sensor and photo inputs" && base ? (
           <Inspect {...base} start={analyze} busy={busy} />
         ) : panel === "Camera evidence" ? (
           <div className="options">
@@ -861,14 +901,14 @@ function App() {
           <div className="options">
             <p>
               Research prototype. Replay positions and readings are simulated.
-              Photo inspection uses operator inputs. Photos illustrate
-              conditions and are not NH-44 camera footage. The model combines
-              fog and haze. Playback confirmation does not prove a person heard
-              the clip.
+              Airport reports are used only for simulation. Device captures
+              require a separate visibility sensor. Photos illustrate conditions
+              and are not NH-44 camera footage. The model combines fog and haze.
+              Playback confirmation does not prove a person heard the clip.
             </p>
             <p>
-              Coverage applies only to the northbound carriageway. A missing
-              warning never means the road is clear.
+              Each test covers only the selected carriageway. A missing warning
+              never means the road is clear.
             </p>
             <a href={BASE + "credits.txt"} target="_blank">
               Photo credits, licences and model

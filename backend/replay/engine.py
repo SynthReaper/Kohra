@@ -66,6 +66,8 @@ class Run:
         self.id = uuid4().hex[:16]
         self.zone = ZONE
         self.monitor = "A"
+        self.station = None
+        self.camera_epoch = self.sensor_epoch = None
         self.input_tracks = None
         self.window = 0
         self.last_seen = clock()
@@ -179,6 +181,7 @@ class Run:
         self.register(obs.sourceId, signature)
         self.input_tracks = tracks
         self.camera_at, self.sensor_at = ca, sa
+        self.camera_epoch, self.sensor_epoch = obs.cameraAt, obs.sensorAt
         self.source_id, self.image_hash = obs.sourceId, sha
         self.n += 1
         self.stamp, self.meters, self.frame = min(ca, sa), obs.visibilityM, "input"
@@ -250,10 +253,14 @@ class Run:
                     if self.camera_at is not None
                     else self.stamp,
                     imageHash=self.image_hash,
+                    observedAt=self.camera_epoch,
                 ),
                 sensor=dict(
                     **obs,
                     visibilityM=self.meters,
+                    stationReport=self.station,
+                    observedAt=self.sensor_epoch,
+                    sourceMode=self.scene,
                     unit="m",
                     capturedMs=self.sensor_at
                     if self.sensor_at is not None
@@ -412,6 +419,7 @@ class Run:
             duplicates=self.duplicates,
             error=self.error,
             scene=self.scene,
+            station=self.station,
             events=[
                 dict(r)
                 for r in self.db.execute(

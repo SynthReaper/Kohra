@@ -1086,3 +1086,32 @@ input[type="search"] {
     display: none;
   }
 }
+
+.report {
+  background: var(--paper-2);
+  color: var(--ink);
+  padding: 14px 18px;
+  margin: 0 0 16px;
+  border-left: 3px solid var(--blue);
+  border-radius: var(--r-s);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.report p {
+  margin: 4px 0 10px;
+}
+.report code {
+  font: 12px var(--monof);
+  color: var(--ink-75);
+}
+.inspect select {
+  max-width: 100%;
+  min-width: 0;
+}
+.inspect > label,
+.report label {
+  flex-wrap: wrap;
+}
+.inspect [role="alert"] {
+  color: #a7350b;
+}
