@@ -58,7 +58,14 @@ export function VideoInput({
               observation,
             },
             "data:image/jpeg;base64," + observation.image,
-            { file, points },
+            {
+              file,
+              points,
+              realtime:
+                (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                  "value",
+                ) === "realtime",
+            },
           );
         } catch (e) {
           error(String(e));
@@ -68,8 +75,9 @@ export function VideoInput({
       }}
     >
       <p>
-        Analyze your own clip at each CSV timestamp. The browser sends only
-        sampled frames to local inference. Audio is simulated for one receiver.
+        Play at 1× from the first CSV timestamp or analyze sampled frames only.
+        Vehicle positions interpolate between readings. Local AI evaluates CSV
+        timestamps. Audio is simulated for one receiver.
       </p>
       <label>
         Road video
@@ -193,7 +201,14 @@ export function VideoInput({
         <span>
           {points.length} timestamps · {duration.toFixed(1)} s clip
         </span>
-        <button className="apply" disabled={busy || working || !points.length}>
+        <button
+          className="apply"
+          value="realtime"
+          disabled={busy || working || !points.length}
+        >
+          Play in real time
+        </button>
+        <button disabled={busy || working || !points.length}>
           Analyze recording
         </button>
       </div>

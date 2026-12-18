@@ -108,6 +108,7 @@ export class Player {
   next = 0;
   step = 0;
   pending?: string;
+  canPlay?: (state: Snapshot) => boolean;
   constructor(
     public update: (s: Snapshot, age: number) => void,
     public error: (msg: string) => void,
@@ -142,6 +143,7 @@ export class Player {
     for (const w of s.warnings)
       if (
         w.cab === s.monitor &&
+        (!this.canPlay || this.canPlay(s)) &&
         !this.attempted.has(w.key) &&
         w.sample === s.sample &&
         w.claimed === null &&
@@ -285,10 +287,12 @@ export class Player {
       if (started) return;
       if (
         this.pending !== w.key ||
+        (this.canPlay && !this.canPlay(s)) ||
         performance.now() >= until ||
         this.stopped
       ) {
         this.audio.pause();
+        if (this.pending === w.key) this.pending = undefined;
         return;
       }
       started = true;

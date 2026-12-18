@@ -1,5 +1,7 @@
+import { useMediaTime, type Playback } from "./playback";
+import { fleetAt } from "./recording";
 import { readRoute } from "./route";
-import { placeMarkers, type Box } from "./markers";
+import { markerScale, placeMarkers, type Box } from "./markers";
 import { memo, useState, useId, useRef, useLayoutEffect, useMemo } from "react";
 import {
   FileUp,
@@ -127,7 +129,8 @@ function road(a: number, b: number) {
 const path = road(-70, 1080);
 function CorridorView({
   animate,
-  vehicles,
+  playback,
+  vehicles: snapshot,
   extent,
   zone,
   stale,
@@ -136,6 +139,7 @@ function CorridorView({
   select,
 }: {
   animate: boolean;
+  playback?: Playback;
   vehicles: Vehicle[];
   extent: { min: number; max: number };
   zone: Zone;
@@ -144,6 +148,13 @@ function CorridorView({
   selected: string;
   select: (v: string) => void;
 }) {
+  const ms = useMediaTime(playback, 16);
+  const vehicles = playback
+    ? fleetAt(
+        playback.clip.points,
+        Math.max(ms, playback.clip.points[0].offsetMs),
+      )
+    : snapshot;
   const uid = useId().replaceAll(":", "");
   const [zoom, setZoom] = useState(1),
     [wide, enlarge] = useState(false);
@@ -214,11 +225,39 @@ function CorridorView({
     Math.min(460 - height, (target?.y ?? 230) - height / 2),
   );
   const fit = Math.min(w / width, h / height);
+  const lanes = !!mapped && !!playback;
+  const carScale = lanes ? 0.5 : 1;
+  const laneWidth = markerScale(w, h) * 26;
+  const roadWidth = lanes ? (2 * laneWidth) / Math.max(0.01, fit) : 20;
   const pins = vehicles.flatMap((v) => {
     const south = v.direction === "S";
     const x = project(v.m);
     const pt = mapped?.at(v.m);
     if (mapped && !pt) return [];
+    if (mapped && pt && lanes) {
+      // Smooth the tangent through vertices. Offset only the painted lane,
+      // retaining the original distance for the decision and the audit.
+      const a = mapped.at(Math.max(0, v.m - 35))!;
+      const b = mapped.at(Math.min(mapped.length, v.m + 35))!;
+      const heading = Math.atan2(b.y - a.y, b.x - a.x) + (south ? Math.PI : 0);
+      return [
+        {
+          id: v.id,
+          south,
+          metres: v.m,
+          carScale,
+          x:
+            (pt.x - originX - width / 2) * fit +
+            w / 2 +
+            (Math.sin(heading) * laneWidth) / 2,
+          y:
+            (pt.y - originY - height / 2) * fit +
+            h / 2 -
+            (Math.cos(heading) * laneWidth) / 2,
+          angle: (heading * 180) / Math.PI,
+        },
+      ];
+    }
     return [
       {
         id: v.id,
@@ -267,7 +306,7 @@ function CorridorView({
             points={paths[0]}
             fill="none"
             stroke="#8096ad"
-            strokeWidth="20"
+            strokeWidth={roadWidth}
             strokeLinejoin="round"
           />
           <polyline
@@ -281,7 +320,7 @@ function CorridorView({
             points={paths[1]}
             fill="none"
             stroke={amber}
-            strokeWidth="22"
+            strokeWidth={roadWidth + 2}
             opacity=".8"
           />
         </svg>
@@ -472,7 +511,9 @@ function CorridorView({
                 )}
                 <g
                   className="marker-body"
-                  transform={"scale(" + size + ") rotate(" + angle + ")"}
+                  transform={
+                    "scale(" + size * carScale + ") rotate(" + angle + ")"
+                  }
                 >
                   {focus && (
                     <circle
@@ -483,7 +524,7 @@ function CorridorView({
                       strokeOpacity=".55"
                     />
                   )}
-                  {mapped ? (
+                  {mapped && !lanes ? (
                     <circle
                       r={focus ? 12 : 9}
                       fill={focus ? col : "#334761"}
@@ -655,6 +696,7 @@ export const Corridor = memo(
     a.selected === b.selected &&
     a.select === b.select &&
     a.animate === b.animate &&
+    a.playback === b.playback &&
     a.extent === b.extent &&
     a.stale === b.stale &&
     a.confirmed === b.confirmed &&
