@@ -205,7 +205,10 @@ export class Player {
   async tick() {
     if (!this.state || this.stopped) return;
     const age = performance.now() - this.since;
-    this.update(this.state, age);
+    // apply() renders the incoming snapshot. Only repaint the previous one
+    // when a poll is late or evidence may have expired during the interval.
+    if (age >= 300 || this.state.nowMs - this.state.capturedMs + age >= 6000)
+      this.update(this.state, age);
     if (this.pending && !valid(this.state, age)) {
       this.audio.pause();
       this.pending = undefined;

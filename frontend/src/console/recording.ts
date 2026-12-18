@@ -108,10 +108,25 @@ export async function readFrame(
     canvas
       .getContext("2d")!
       .drawImage(video, 0, 0, canvas.width, canvas.height);
+    // Yield during JPEG encoding so large frames do not block map interaction.
+    const image = await new Promise<string>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (!blob)
+            return reject(Error("Cannot encode the selected video frame."));
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1]);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        },
+        "image/jpeg",
+        0.9,
+      );
+    });
     return {
       ...point,
       sourceId: "clip_" + point.offsetMs,
-      image: canvas.toDataURL("image/jpeg", 0.9).split(",")[1],
+      image,
     };
   } finally {
     video.removeAttribute("src");

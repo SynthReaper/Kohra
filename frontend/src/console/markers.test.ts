@@ -75,3 +75,36 @@ it("counts only visible markers toward the limit and keeps the selected cab", ()
   expect(markers[0].id).toBe("499");
   expect(markers.every((m) => m.anchor.x >= 0)).toBe(true);
 });
+
+it("leaves room for a wrapped route panel and all five recorded labels", () => {
+  const controls = [
+    { x: 83, y: 43, w: 142, h: 58 },
+    { x: 261, y: 20, w: 140, h: 30 },
+    { x: 92, y: 216, w: 156, h: 18 },
+  ];
+  const fleet = ["Pine", "Oak", "Park", "Fir", "Cedar"].map((id, i) => ({
+    ...pin,
+    id,
+    x: [146, 189, 164, 157, 146][i],
+    y: [170, 115, 124, 127, 169][i],
+    south: i === 1,
+  }));
+  const { markers } = placeMarkers(
+    fleet,
+    "Pine",
+    338,
+    230,
+    undefined,
+    controls,
+  );
+  expect(markers).toHaveLength(5);
+  for (const marker of markers) {
+    const a = marker.name!;
+    expect(a).toBeDefined();
+    for (const b of controls)
+      expect(
+        Math.abs(a.x - b.x) >= (a.w + b.w) / 2 ||
+          Math.abs(a.y - b.y) >= (a.h + b.h) / 2,
+      ).toBe(true);
+  }
+});
