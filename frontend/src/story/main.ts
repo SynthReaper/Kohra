@@ -127,7 +127,8 @@ warning.preload = "auto";
 let soundOn = false;
 let issued = false;
 let duplicates = 0;
-let receiptAt = "";
+let receiptAt = "Pending";
+let playbackStarted = false;
 let ambient: { ctx: AudioContext; gain: GainNode } | null = null;
 
 function startAmbient() {
@@ -179,6 +180,7 @@ function startAmbient() {
 
 function setSound(on: boolean) {
   soundOn = on;
+  warning.muted = !on;
   soundBtn.setAttribute("aria-pressed", String(on));
   soundLabel.textContent = on ? "Sound on" : "Sound off";
   if (on) startAmbient();
@@ -202,10 +204,11 @@ async function playWarning(source: "scroll" | "button") {
   try {
     warning.currentTime = 0;
     await warning.play();
-    receiptAt = stamp(2.3);
+    playbackStarted = true;
+    receiptAt = new Date().toLocaleTimeString();
     wave.classList.add("on");
     voiceLabel.textContent = "Playing · Cab A";
-    voiceNote.textContent = `Receipt: playback started at replay ${receiptAt}. Press again to try a duplicate.`;
+    voiceNote.textContent = `Preview playback started at ${receiptAt}. Press again to try a duplicate.`;
   } catch {
     receiptAt = "Blocked";
     voiceLabel.textContent = "Blocked by the browser";
@@ -364,15 +367,15 @@ function story(u: number) {
   const clock = table([[0, 0], [1.75, 0], [2.4, 2.0], [3.6, 2.2], [4.3, 2.4], [4.95, 8.0]], u);
   const confirmed = u >= 2.3;
   const unknown = clock >= 8 - 1e-6;
-  const sensorVis = u < 2.15 ? 800 : u < 2.3 ? 800 - ((u - 2.15) / 0.15) * 700 : 100;
-  const playedA = u >= 3.7;
+  const sensorVis = u < 2.3 ? 800 : 100;
+  const voiceChapter = u >= 3.7 && u < 4.6;
 
   setText("index", hud.index, String(Math.min(Math.round(u), 5) + 1).padStart(2, "0"));
   setText("title", hud.title, titles[clamp(Math.round(u), 0, 5)]);
-  setText("vis", hud.vis, unknown ? "Unknown" : u < 1.6 ? "~100 m" : `${Math.round(sensorVis)} m`);
+  setText("vis", hud.vis, unknown ? "Unknown" : u < 1.6 ? "Awaiting" : `${Math.round(sensorVis)} m`);
   setStatus(hud.status, "status", unknown ? "Unknown" : confirmed ? "Confirmed" : u >= 1.8 ? "Conflict" : "Monitoring");
   setText("clock", hud.clock, stamp(clock));
-  setText("plays", hud.plays, playedA ? "1 · 0 · 0" : "0 · 0 · 0");
+  setText("plays", hud.plays, playbackStarted ? "1 · 0 · 0" : "0 · 0 · 0");
   hud.progress.style.transform = `scaleX(${clamp(u / 5).toFixed(4)})`;
   setText("sensor", sensorTag, `${Math.round(sensorVis)} m · ${u < 2.3 ? "conflict" : "dense fog"}`);
   readings.s1.classList.toggle("lit", u >= 1.75 && u < 2.3);
@@ -384,7 +387,7 @@ function story(u: number) {
   setStatus(age.status, "ageStatus", unknown ? "Unknown" : "Confirmed");
   root.classList.toggle("is-unknown", unknown);
 
-  if (playedA && soundOn && !issued) void playWarning("scroll");
+  if (voiceChapter && soundOn && !issued) void playWarning("scroll");
   wipeHint.style.opacity = String(1 - smooth(0.1, 0.4, u));
   scrollCue.style.opacity = String(1 - smooth(0.02, 0.15, u));
   root.classList.toggle("in-hero", u < 0.55);
@@ -534,6 +537,34 @@ addEventListener("pointerleave", () => (lastWipe = null));
 addEventListener("touchmove", (e) => e.touches[0] && wipeAt(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
 
 /* ------------------------------------------------------------------ Below-the-fold reveals */
+import trials from "../../../evidence/trials.json";
+import batch from "../../../evidence/stack.json";
+import { summarize } from "./results";
+
+const localStats = summarize(trials.local);
+const savedStats = summarize(trials.saved);
+function result(name: string) {
+  return $<HTMLElement>('[data-result="' + name + '"]');
+}
+function metric(name: string, value: number | null, suffix = "") {
+  const el = result(name);
+  if (value === null) {
+    el.textContent = "Unavailable";
+    return;
+  }
+  el.dataset.count = String(value);
+  el.dataset.suffix = suffix;
+  el.textContent = value.toLocaleString("en-IN") + suffix;
+}
+metric("success", localStats.success, "/" + localStats.total);
+metric("local", localStats.median, " ms");
+metric("saved", savedStats.median, " ms");
+metric("vehicles", batch.vehicles);
+for (const [key, stats] of [["local95", localStats], ["saved95", savedStats]] as const) {
+  result(key).textContent = stats.p95 === null ? "unavailable" : stats.p95.toLocaleString("en-IN") + " ms";
+}
+result("batch").textContent = "vehicles in one request through the local stack in " +
+  batch.inputToSnapshotMs.toLocaleString("en-IN") + " ms · " + batch.authorized + " authorised";
 const io = new IntersectionObserver(
   (entries) => {
     for (const e of entries) {
@@ -550,7 +581,7 @@ $$<HTMLElement>("[data-count]").forEach((el) => io.observe(el));
 
 function countUp(el: HTMLElement) {
   const target = Number(el.dataset.count), suffix = el.dataset.suffix ?? "";
-  const fmt = (n: number) => Math.round(n).toLocaleString("en-IN") + (suffix ? `<small>${suffix.trim()}</small>` : "");
+  const fmt = (n: number) => (n === target ? n : Math.round(n)).toLocaleString("en-IN") + (suffix ? `<small>${suffix.trim()}</small>` : "");
   if (reduced) return void (el.innerHTML = fmt(target));
   const t0 = performance.now();
   const step = (t: number) => {

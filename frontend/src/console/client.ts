@@ -17,7 +17,11 @@ export type Warning = {
 export type Zone = components["schemas"]["Zone"];
 export type Vehicle = components["schemas"]["Position"];
 export type Input = components["schemas"]["Input"];
+export type Report = components["schemas"]["Report"];
+export const reports = () => api<Report[]>("station");
 export type Snapshot = {
+  offsetMs?: number | null;
+  station?: Report | null;
   monitor: string;
   sourceId: string;
   scene: string;
@@ -50,12 +54,18 @@ export function valid(s: Snapshot, age: number) {
   );
 }
 const session = crypto.randomUUID();
-async function api<T>(path: string, body?: unknown): Promise<T> {
+export async function api<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch("/api/" + path, {
     method: body ? "POST" : "GET",
     headers: { "Content-Type": "application/json", "x-session": session },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(path === "inputs" ? 8000 : 2000),
+    signal: AbortSignal.timeout(
+      path === "station"
+        ? 15000
+        : path === "inputs" || path.endsWith("/audit")
+          ? 8000
+          : 2000,
+    ),
   });
   // A static host answers /api with an HTML page: report that plainly instead of a JSON parse error.
   if (!res.headers.get("content-type")?.includes("json"))
@@ -82,7 +92,8 @@ export async function download(rid: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-export const health = () => api<{ vision: string; policy: string }>("health");
+export const health = () =>
+  api<{ consoleVersion?: number; vision: string; policy: string }>("health");
 export class Player {
   audio = new Audio(import.meta.env.BASE_URL + "kohra.mp3");
   armed = false;
@@ -97,6 +108,7 @@ export class Player {
   next = 0;
   step = 0;
   pending?: string;
+  canPlay?: (state: Snapshot) => boolean;
   constructor(
     public update: (s: Snapshot, age: number) => void,
     public error: (msg: string) => void,
@@ -131,6 +143,7 @@ export class Player {
     for (const w of s.warnings)
       if (
         w.cab === s.monitor &&
+        (!this.canPlay || this.canPlay(s)) &&
         !this.attempted.has(w.key) &&
         w.sample === s.sample &&
         w.claimed === null &&
@@ -146,7 +159,17 @@ export class Player {
     this.pending = undefined;
     this.released.clear();
     let t = performance.now();
-    this.released.set(1, t);
+    this.released.set(
+      1,
+      input?.source === "stream"
+        ? t -
+            (Date.now() -
+              Math.min(
+                input.observation.cameraAt!,
+                input.observation.sensorAt!,
+              ))
+        : t,
+    );
     this.apply(
       await api<Snapshot>(
         input ? "inputs" : "runs",
@@ -157,6 +180,17 @@ export class Player {
       ),
       t,
     );
+  }
+  async append(data: Input["observation"]) {
+    const run = this.state;
+    if (!run || this.stopped || run.scene !== "recording") return;
+    const sent = performance.now();
+    this.released.set(run.sample + 1, sent);
+    const result = await api<Snapshot>(
+      "runs/" + run.id + "/observations",
+      data,
+    );
+    if (this.state?.id === run.id && !this.stopped) this.apply(result, sent);
   }
   async control(action: Control) {
     const s = this.state;
@@ -173,7 +207,10 @@ export class Player {
   async tick() {
     if (!this.state || this.stopped) return;
     const age = performance.now() - this.since;
-    this.update(this.state, age);
+    // apply() renders the incoming snapshot. Only repaint the previous one
+    // when a poll is late or evidence may have expired during the interval.
+    if (age >= 300 || this.state.nowMs - this.state.capturedMs + age >= 6000)
+      this.update(this.state, age);
     if (this.pending && !valid(this.state, age)) {
       this.audio.pause();
       this.pending = undefined;
@@ -187,7 +224,12 @@ export class Player {
       this.apply(s, t);
       if (s.id !== this.state?.id || this.stopped) return;
       const elapsed = s.nowMs - s.capturedMs;
-      if (s.scene === "inspection" || s.scene === "stream") return;
+      if (
+        s.scene === "recording" ||
+        s.scene === "inspection" ||
+        s.scene === "stream"
+      )
+        return;
       if (!s.feed || s.error || s.status === "PENDING" || this.pending) return;
       if (this.guided && s.sample === 2 && this.step < 2) {
         if (!this.next) this.next = performance.now() + 850;
@@ -245,10 +287,12 @@ export class Player {
       if (started) return;
       if (
         this.pending !== w.key ||
+        (this.canPlay && !this.canPlay(s)) ||
         performance.now() >= until ||
         this.stopped
       ) {
         this.audio.pause();
+        if (this.pending === w.key) this.pending = undefined;
         return;
       }
       started = true;

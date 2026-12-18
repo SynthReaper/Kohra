@@ -1,4 +1,6 @@
-import { useEffect, useState, useRef } from "react";
+import { drawCap, drawDrift, mountSnow } from "../shared/snow";
+import { extent, replayHorizon } from "./extent";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   CloudFog,
@@ -24,7 +26,10 @@ import {
 import "@fontsource-variable/unbounded";
 import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/inter";
-import { drawCap, drawDrift, mountSnow } from "../shared/snow";
+import { History as AuditHistory } from "./History";
+import { VideoInput } from "./VideoInput";
+import { useMediaTime } from "./playback";
+import { fleetAt, readFrame, type Recording } from "./recording";
 import { Inspect } from "./Inspect";
 import {
   Map as MapIcon,
@@ -132,6 +137,14 @@ function App() {
     const check = () =>
       health()
         .then((h) => {
+          if (h.consoleVersion !== 2) {
+            policy("outdated");
+            setModel("offline");
+            error(
+              "The local server is outdated. Restart run.ps1 and refresh this tab.",
+            );
+            return;
+          }
           setModel(h.vision);
           policy(h.policy);
         })
@@ -154,7 +167,7 @@ function App() {
   const stale = !!s && (s.nowMs - s.capturedMs + age >= 6000 || age >= 2000);
   const last = s?.events.find((e) => e.message.endsWith("· CONFIRMED"));
   const status = stale ? "UNKNOWN" : (s?.status ?? "READY");
-  const w = s?.warnings[0];
+
   const active = !!s && !p.stopped;
   const start = async () => {
     wait(true);
@@ -166,6 +179,8 @@ function App() {
       p.guided = guided;
       p.block = block;
       set(undefined);
+      setRecord(undefined);
+      photo("");
       await p.start({ mode, scene });
     } catch (e) {
       error(String(e));
@@ -180,7 +195,7 @@ function App() {
       void p.control(s.feed ? "cut" : "restore").catch((e) => error(String(e)));
     }
   };
-  const frame = s?.frame ?? (scene === "fog" ? "delhi" : scene);
+  const frame = s?.frame ?? (scene === "fog" ? "dawn" : scene);
   const disabled =
     busy || sam !== "ready" || (mode === "local" && model !== "ready");
   const elapsed = s ? Math.min(6000, s.nowMs - s.capturedMs + age) : 0;
@@ -193,9 +208,104 @@ function App() {
   const [selected, select] = useState(""),
     [inputPhoto, photo] = useState(""),
     [query, filter] = useState("");
-  const vehicles = s?.vehicles ?? base?.vehicles ?? [],
-    zone = s?.zone ?? base?.zone;
-  const inspection = s?.scene === "inspection";
+  const zone = s?.zone ?? base?.zone;
+  const device = s?.scene === "stream";
+  const [record, setRecord] = useState<Recording>(),
+    [paused, pause] = useState(false),
+    [videoMode, videoTab] = useState(false);
+  const recording = s?.scene === "recording";
+  const video = useRef<HTMLVideoElement>(null);
+  const playback = useMemo(
+    () => (recording && record?.realtime ? { clip: record, video } : undefined),
+    [recording, record],
+  );
+  const mediaMs = useMediaTime(playback, 80);
+  const [ended, finish] = useState(false);
+  const vehicles = playback
+    ? fleetAt(
+        playback.clip.points,
+        Math.max(mediaMs, playback.clip.points[0].offsetMs),
+      )
+    : (s?.vehicles ?? base?.vehicles ?? []);
+  const next = playback?.clip.points[s?.sample ?? 0];
+  const due = !playback || (!!next && mediaMs >= next.offsetMs);
+  // Dense CSV files can outpace the local model. Hold the media clock at
+  // the next measurement until the previous policy evaluation finishes.
+  const buffering = !!playback && !!next && due && s?.status === "PENDING";
+  useEffect(() => {
+    if (!playback) return;
+    const el = video.current!;
+    const url = URL.createObjectURL(playback.clip.file);
+    el.src = url;
+    el.currentTime = playback.clip.points[0].offsetMs / 1000;
+    p.canPlay = (state) => {
+      if (
+        el.paused ||
+        el.ended ||
+        el.currentTime * 1000 < (state.offsetMs ?? 0)
+      )
+        return false;
+      const cab = fleetAt(playback.clip.points, el.currentTime * 1000).find(
+        (v) => v.id === state.monitor,
+      );
+      return (
+        !!cab &&
+        cab.speedMps > 0 &&
+        cab.direction === state.zone.direction &&
+        (cab.direction === "N"
+          ? cab.m < state.zone.startM
+          : cab.m > state.zone.endM)
+      );
+    };
+    return () => {
+      p.canPlay = undefined;
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
+      URL.revokeObjectURL(url);
+    };
+  }, [playback, p]);
+  useEffect(() => {
+    if (!playback || ended) return;
+    const el = video.current!;
+    if (paused || buffering || s?.error) {
+      el.pause();
+      return;
+    }
+    let active = true;
+    void el.play().catch(() => {
+      if (active) {
+        pause(true);
+        error("Playback stopped. Resume or choose another video.");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [playback, paused, buffering, ended, s?.error]);
+  const inspection = s?.scene === "inspection" || device || recording;
+  const [inputFleet, storeFleet] = useState<Vehicle[]>([]);
+  const horizon = replayHorizon(s?.nowMs ?? 0);
+  const scale = useMemo(() => {
+    if (!zone) return undefined;
+    if (recording && record)
+      return extent(
+        zone,
+        record.points.flatMap((point) => point.vehicles),
+      );
+    if (inspection) return extent(zone, inputFleet, device ? 0 : 6);
+    return extent(zone, base?.vehicles ?? [], horizon);
+  }, [
+    zone?.startM,
+    zone?.endM,
+    recording,
+    record,
+    inspection,
+    device,
+    base,
+    horizon,
+    inputFleet,
+  ]);
   const focus =
     vehicles.find((v) => v.id === selected) ??
     vehicles.find((v) => v.id === s?.monitor) ??
@@ -205,9 +315,76 @@ function App() {
   const receipts = new Map(s?.warnings.map((w) => [w.cab, w]));
   const dist = (v: Vehicle) =>
     !zone ? 0 : zone.direction === "N" ? zone.startM - v.m : v.m - zone.endM;
-  const title = inspection ? "Photo inspection" : "Panipat corridor";
+  const title = recording
+    ? "Recording review"
+    : device
+      ? "Sensor capture"
+      : s?.station
+        ? "Station simulation"
+        : inspection
+          ? "Photo inspection"
+          : "Panipat corridor";
   const cap = useSnow(title);
-  async function analyze(input: Input, url: string) {
+  const advancing = useRef(false);
+  useEffect(() => {
+    if (
+      !recording ||
+      !record ||
+      !due ||
+      paused ||
+      !s ||
+      s.sample >= record.points.length ||
+      s.error ||
+      busy ||
+      s.status === "PENDING" ||
+      advancing.current
+    )
+      return;
+    if (
+      !playback &&
+      warn?.sample === s.sample &&
+      warn.started === null &&
+      warn.blocked === null &&
+      !stale
+    )
+      return;
+    const id = s.id;
+    const timer = setTimeout(
+      async () => {
+        if (advancing.current || p.state?.id !== id || p.stopped) return;
+        advancing.current = true;
+        try {
+          const obs = await readFrame(record.file, record.points[s.sample]);
+          if (p.state?.id !== id || p.stopped) return;
+          await p.append(obs);
+          if (p.state?.id === id) photo("data:image/jpeg;base64," + obs.image);
+        } catch (e) {
+          pause(true);
+          error(String(e));
+        } finally {
+          advancing.current = false;
+        }
+      },
+      playback ? 0 : 600,
+    );
+    return () => clearTimeout(timer);
+  }, [
+    recording,
+    record,
+    due,
+    playback,
+    paused,
+    s?.id,
+    s?.sample,
+    s?.status,
+    s?.error,
+    busy,
+    warn?.started,
+    warn?.blocked,
+    stale,
+    p,
+  ]);
+  async function analyze(input: Input, url: string, clip?: Recording) {
     if (model !== "ready") {
       error("Local inference is unavailable");
       show("");
@@ -223,6 +400,10 @@ function App() {
       p.block = false;
       set(undefined);
       await p.start({ mode: "local", scene: "fog" }, input);
+      storeFleet(input.observation.vehicles);
+      finish(false);
+      setRecord(clip);
+      pause(false);
       photo(url);
       select(input.monitor);
       filter("");
@@ -286,11 +467,14 @@ function App() {
           </a>
           <button
             className="upload"
-            onClick={() => show("Analyze a road image")}
+            onClick={() => {
+              videoTab(false);
+              show("Evidence inputs");
+            }}
             disabled={!base || busy || sam !== "ready"}
           >
             <ScanLine />
-            Analyze photo
+            Sensor inputs
           </button>
           <button
             title="Replay settings"
@@ -306,8 +490,13 @@ function App() {
         <div className="heading">
           <div>
             <div className="kicker">
-              <span className="shield">NH 44</span> Haryana <ChevronRight />{" "}
-              {inspection ? "Custom inputs" : "Fleet replay"}
+              <span className="shield">{inspection ? "TEST" : "NH 44"}</span>{" "}
+              {inspection ? "Custom zone" : "Haryana"} <ChevronRight />{" "}
+              {recording
+                ? "CSV fleet"
+                : inspection
+                  ? "Simulated fleet"
+                  : "Scripted fleet replay"}
             </div>
             <h1>
               <canvas className="pixel cap" ref={cap} aria-hidden />
@@ -370,22 +559,39 @@ function App() {
                 <span className="hint">{vehicles.length} vehicles</span>
                 <span className="spacer" />
                 <span role="status" className={"status " + status}>
-                  {statuses[status]}
+                  {s?.station && status === "CONFIRMED"
+                    ? "Simulated fog"
+                    : statuses[status]}
                 </span>
               </div>
-              {zone && (
+              {zone && scale && (
                 <Corridor
+                  playback={playback}
+                  animate={!!s && !inspection && !reduced}
+                  extent={scale}
                   vehicles={vehicles}
                   zone={zone}
                   stale={status === "UNKNOWN"}
+                  confirmed={status === "CONFIRMED"}
                   selected={focus?.id}
                   select={select}
                 />
               )}
               <div className="controls">
-                <span className="timer">
+                <span
+                  className="timer"
+                  title={
+                    recording
+                      ? playback
+                        ? "Video playback time"
+                        : "Video timestamp of this CSV sample"
+                      : "Processing time since start"
+                  }
+                >
                   <Activity />
-                  {stamp(s?.nowMs ?? 0)}
+                  {recording
+                    ? "Video " + stamp(playback ? mediaMs : (s?.offsetMs ?? 0))
+                    : stamp(s?.nowMs ?? 0)}
                 </span>
                 <div className="spacer" />
                 {inspection ? (
@@ -396,6 +602,7 @@ function App() {
                 ) : (
                   <>
                     <button
+                      title="Resend the last reading. The count shows suppressed duplicates."
                       disabled={!s?.decisions.length}
                       onClick={() =>
                         p.control("duplicate").catch((e) => error(String(e)))
@@ -431,15 +638,30 @@ function App() {
                 onClick={() => show("Camera evidence")}
                 aria-label="Inspect camera image"
               >
-                <img
-                  key={frame}
-                  src={inspection ? inputPhoto : BASE + frame + ".jpg"}
-                  alt="Source road scene"
-                />
+                {playback ? (
+                  <video
+                    ref={video}
+                    muted
+                    playsInline
+                    onEnded={() => finish(true)}
+                    aria-label="Synchronized road video"
+                  />
+                ) : (
+                  <img
+                    key={frame}
+                    src={inspection ? inputPhoto : BASE + frame + ".jpg"}
+                    alt="Source road scene"
+                  />
+                )}
                 <span>
                   {inspection
-                    ? "Uploaded image"
-                    : "Recorded still · " +
+                    ? recording
+                      ? (playback ? "AI sample " : "Video ") +
+                        stamp(s?.offsetMs ?? 0)
+                      : device
+                        ? "Camera snapshot"
+                        : "User photo"
+                    : "Weather reference · " +
                       (frame === "mist"
                         ? "Sri Lanka"
                         : frame === "highway"
@@ -452,13 +674,14 @@ function App() {
                 <div>
                   <span>
                     <ScanLine />
+                    {stale ? "Last · " : ""}
                     {(s?.mode ?? mode) === "local" ? "Local AI" : "Saved AI"}
                   </span>
                   <b>
                     {s?.camera
                       ? s.camera.score < 0.6
                         ? "Uncertain"
-                        : s.camera.label +
+                        : s.camera.label.replace("rain/strom", "rain/storm") +
                           " · " +
                           (s.camera.score * 100).toFixed(1) +
                           "%"
@@ -468,7 +691,15 @@ function App() {
                 <div>
                   <span>
                     <Eye />
-                    {inspection ? "Input visibility" : "Simulated visibility"}
+                    {recording
+                      ? "CSV visibility"
+                      : device
+                        ? "Device visibility"
+                        : s?.station
+                          ? "VIDP observation"
+                          : inspection
+                            ? "Manual visibility"
+                            : "Simulated visibility"}
                   </span>
                   <b>{s ? s.visibility + " m" : "—"}</b>
                 </div>
@@ -477,7 +708,9 @@ function App() {
                     <Clock3 />
                     {stale && s?.lastConfirmed != null
                       ? "Last confirmed"
-                      : "Capture / AI arrival"}
+                      : recording
+                        ? "Analysis / AI arrival"
+                        : "Capture / AI arrival"}
                   </span>
                   <b>
                     {stale && s?.lastConfirmed != null
@@ -492,7 +725,7 @@ function App() {
                 <div>
                   <span>
                     <Radio />
-                    {s?.feed === false ? "Feed offline" : "Evidence age"}
+                    {s?.feed === false ? "Evidence offline" : "Evidence age"}
                   </span>
                   <b>
                     {!s
@@ -502,11 +735,59 @@ function App() {
                         : (elapsed / 1000).toFixed(1) + " / 6 s"}
                   </b>
                 </div>
-                <progress max={6000} value={elapsed} />
+                <progress
+                  max={6000}
+                  value={s && !stale ? 6000 - elapsed : 0}
+                  aria-label="Remaining evidence lifetime"
+                />
               </div>
             </div>
           </section>
         </div>
+        {recording && record && s && (
+          <div className="report review">
+            <strong>
+              {record.file.name} · {playback ? "Sample " : ""}
+              {stamp(s.offsetMs ?? 0)}
+            </strong>
+            <span>
+              Frame {s.sample} of {record.points.length} ·{" "}
+              {s.error
+                ? "Failed"
+                : paused
+                  ? "Paused"
+                  : buffering
+                    ? "Waiting for analysis"
+                    : s.status === "PENDING"
+                      ? "Analyzing"
+                      : s.sample === record.points.length &&
+                          (!playback || ended)
+                        ? "Complete"
+                        : playback
+                          ? "Playing 1x"
+                          : "Running"}
+            </span>
+            {(playback ? !ended : s.sample < record.points.length) && (
+              <button onClick={() => pause(!paused)}>
+                {paused ? "Resume" : "Pause"}
+              </button>
+            )}
+            <button onClick={() => show("Event log")}>Review decisions</button>
+          </div>
+        )}
+        {s?.station && (
+          <aside className="report">
+            <strong>
+              Simulation only · Delhi airport (VIDP) ·{" "}
+              {new Date(s.station.observedAt).toLocaleString()}
+            </strong>
+            <p>
+              NOAA airport visibility paired with a separate photo. This result
+              describes a hypothetical event.
+            </p>
+            <code>{s.station.raw}</code>
+          </aside>
+        )}
         <section className="fleet">
           <Drift />
           <div className="clip">
@@ -551,8 +832,14 @@ function App() {
             <div className="line labels">
               <span>Vehicle</span>
               <span>Direction</span>
-              <span>Position</span>
-              <span>Decision</span>
+              <span>
+                {playback
+                  ? "Interpolated"
+                  : recording || device
+                    ? "Recorded position"
+                    : "Position"}
+              </span>
+              <span>{stale ? "Last decision" : "Decision"}</span>
               <span>Playback</span>
               <span>Plays</span>
             </div>
@@ -577,7 +864,10 @@ function App() {
                           ? "Approaching zone"
                           : "Past the zone";
                   const pos =
-                    zone && v.m >= zone.startM && v.m <= zone.endM
+                    zone &&
+                    (zone.direction === "N"
+                      ? v.m >= zone.startM && v.m < zone.endM
+                      : v.m > zone.startM && v.m <= zone.endM)
                       ? "Inside zone"
                       : Math.round(
                           Math.min(
@@ -620,7 +910,11 @@ function App() {
                         )}
                         {v.direction === "N" ? "North" : "South"}
                       </span>
-                      <span>{pos}</span>
+                      <span
+                        title={v.m + " m along route · " + v.speedMps + " m/s"}
+                      >
+                        {pos}
+                      </span>
                       <span
                         className={
                           r?.action === "WARN" && !stale ? "accent" : ""
@@ -673,7 +967,7 @@ function App() {
                   <b>{warn.latency != null ? warn.latency + " ms" : "—"}</b>
                 </span>
                 <span>
-                  Estimated lead{" "}
+                  Est. lead at playback{" "}
                   <b>{warn.lead != null ? warn.lead + " s" : "—"}</b>
                 </span>
               </div>
@@ -683,11 +977,21 @@ function App() {
         <footer>
           <span>
             <Activity />
-            {inspection
-              ? "Photo inspection · simulated motion"
-              : guided
-                ? "Guided replay · automatic duplicate and feed cut"
-                : "Manual replay controls"}{" "}
+            {playback
+              ? "Real-time video / interpolated CSV positions / AI at sample times"
+              : recording
+                ? "Recorded frames · CSV measurements"
+                : inspection
+                  ? device
+                    ? "Camera + serial input · simulated fleet"
+                    : s?.station
+                      ? "Airport observation + unrelated photo · simulation only"
+                      : "Photo inspection · simulated motion"
+                  : guided
+                    ? s?.feed === false
+                      ? "Evidence offline · simulated vehicles keep moving"
+                      : "Guided replay · automatic duplicate and feed cut"
+                    : "Manual replay controls"}{" "}
             ·{" "}
             {(s?.mode ?? mode) === "local"
               ? "Local inference"
@@ -699,7 +1003,9 @@ function App() {
         </footer>
       </main>
       <dialog
-        className={panel === "Analyze a road image" ? "large" : ""}
+        className={
+          panel === "Event log" || panel === "Evidence inputs" ? "large" : ""
+        }
         ref={dialog}
         onCancel={() => show("")}
       >
@@ -710,10 +1016,30 @@ function App() {
             <X />
           </button>
         </div>
-        {panel === "Analyze a road image" && base ? (
-          <Inspect {...base} start={analyze} busy={busy} />
+        {panel === "Evidence inputs" && base ? (
+          <>
+            <div className="tabs">
+              <button aria-pressed={!videoMode} onClick={() => videoTab(false)}>
+                Photo or sensor
+              </button>
+              <button aria-pressed={videoMode} onClick={() => videoTab(true)}>
+                Video + CSV
+              </button>
+            </div>
+            {videoMode ? (
+              <VideoInput zone={base.zone} start={analyze} busy={busy} />
+            ) : (
+              <Inspect {...base} start={analyze} busy={busy} />
+            )}
+          </>
         ) : panel === "Camera evidence" ? (
           <div className="options">
+            {playback && (
+              <p>
+                Analyzed frame at {stamp(s?.offsetMs ?? 0)} · Weather labels are
+                estimates. Tunnel lighting can confuse the classifier.
+              </p>
+            )}
             <img
               width="100%"
               alt="Camera source"
@@ -721,7 +1047,7 @@ function App() {
             />
             <p>
               {s?.camera
-                ? s.camera.label +
+                ? s.camera.label.replace("rain/strom", "rain/storm") +
                   " · " +
                   (s.camera.score * 100).toFixed(2) +
                   "% · " +
@@ -849,26 +1175,23 @@ function App() {
             </p>
           </div>
         ) : panel === "Event log" ? (
-          <div className="options">
-            <small>{s?.id ?? "NO ACTIVE RUN"}</small>
-            {s?.events.map((e, i) => (
-              <p key={i}>
-                <time>{stamp(e.ms)}</time> {e.message}
-              </p>
-            )) ?? <p>Start a replay to see decisions here.</p>}
-          </div>
+          s ? (
+            <AuditHistory key={s.id} s={s} stamp={stamp} trace={trace} />
+          ) : (
+            <p className="options">Start a run to see its decisions.</p>
+          )
         ) : (
           <div className="options">
             <p>
               Research prototype. Replay positions and readings are simulated.
-              Photo inspection uses operator inputs. Photos illustrate
-              conditions and are not NH-44 camera footage. The model combines
-              fog and haze. Playback confirmation does not prove a person heard
-              the clip.
+              Airport reports are used only for simulation. Device captures
+              require a separate visibility sensor. Photos illustrate conditions
+              and are not NH-44 camera footage. The model combines fog and haze.
+              Playback confirmation does not prove a person heard the clip.
             </p>
             <p>
-              Coverage applies only to the northbound carriageway. A missing
-              warning never means the road is clear.
+              Each test covers only the selected carriageway. A missing warning
+              never means the road is clear.
             </p>
             <a href={BASE + "credits.txt"} target="_blank">
               Photo credits, licences and model

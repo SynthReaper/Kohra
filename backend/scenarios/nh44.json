@@ -4,5 +4,5 @@
              {"id":"B","direction":"S","m":424,"speedMps":12},
              {"id":"C","direction":"N","m":1422,"speedMps":14}],
  "sensorM":[800,100],
- "frames":["dawn","delhi"]
+ "frames":["dawn","dawn"]
 }

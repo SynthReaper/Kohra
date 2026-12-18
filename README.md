@@ -97,9 +97,27 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 4. Select **Restore feed**. Cab A should stay at one playback. Use **Event log** or the download button to inspect the history.
 5. In settings, end the replay and select **Saved predictions** and **Simulate blocked audio**. Verify that an authorized warning can have zero plays.
 
+### Test your own recording
+
+Open **Sensor inputs → Video + CSV** to pair a local clip with timestamped visibility and vehicle measurements. Use the corridor upload button for an optional GeoJSON track. Choose **Play in real time** for synced vehicle motion or **Analyze recording** to step through sampled frames automatically. Review decisions by minute and export the audit. The [recording guide](docs/inputs.md#recorded-video-and-fleet-measurements) includes the CSV format, limits and an integration test.
+
+### Reproduce the judge walkthrough
+
+With Kohra running, Chrome installed, Playwright available and FFmpeg on PATH, run `.venv/Scripts/python tests/judge.py`. Set `KOHRA_URL` to test another local server. The walkthrough generates a 77-second test montage from the [credited highway and Delhi photographs](frontend/public/credits.txt), a synthetic route and four CSV files under `.local/judge/`. It verifies browser playback on the story page, opens the console and exports a separate audit for each run.
+
+Use the uploaded track with zone 950–1140 m and monitor Quartz. The southbound test should warn Quartz once. Changing only the carriageway to north should authorize River while Quartz stays silent. Monitor River to check northbound playback. With the southbound zone, the disagreement and reversed-direction CSVs should both stay silent. The test also exercises invalid inputs, an unavailable station, reduced motion and WebGL fallback. These files are controlled test cases, not field validation.
+
+### Try observed visibility
+
+Open **Sensor inputs → Delhi airport**. Select a timestamped [NOAA airport observation](https://aviationweather.gov/data/api/), then upload a photo or take a camera snapshot. Try a foggy photo when the selected report exceeds 200 m. A fog-positive model result should produce **Conflict** and zero warnings. Export the audit JSON to inspect the original report and each vehicle decision. This is a simulation with airport data and a separate photo. It cannot establish visibility at Panipat.
+
+![Observed visibility and editable fleet](docs/images/station-input.png)
+
+With a compatible visibility instrument, **Camera + USB visibility sensor** pairs one fresh measurement with a camera frame. See the [adapter protocol and timing limits](docs/inputs.md). The fleet remains simulated.
+
 ### Change who gets the warning
 
-Open **Analyze photo**. Try [the Delhi fog photograph](frontend/public/delhi.jpg) with an 85 m test reading. Set the carriageway to **South**, enter 100–220 m for the zone, rename B to **HR27**, and select it as the monitored receiver. Keep the default positions. This time the expected counts are **0 / 1 / 0**.
+Open **Sensor inputs → Manual simulation**. Try [the Delhi fog photograph](frontend/public/delhi.jpg) with an 85 m test reading. Set the carriageway to **South**, enter 100–220 m for the zone, rename B to **HR27**, and select it as the monitored receiver. Keep the default positions. This time the expected counts are **0 / 1 / 0**.
 
 <img src="docs/images/console-inspection.png" alt="Southbound photo inspection: HR27 gets the one warning and plays it, A and C stay silent" width="100%">
 

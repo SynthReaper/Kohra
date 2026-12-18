@@ -12,7 +12,9 @@ import httpx
 from policy.decision import route
 from vision.model import predict, uploaded
 
-SCENE = json.loads((Path(__file__).resolve().parents[1] / "scenarios/nh44.json").read_text())
+SCENE = json.loads(
+    (Path(__file__).resolve().parents[1] / "scenarios/nh44.json").read_text()
+)
 ZONE = SCENE["zone"]
 
 
@@ -66,6 +68,8 @@ class Run:
         self.id = uuid4().hex[:16]
         self.zone = ZONE
         self.monitor = "A"
+        self.station = None
+        self.camera_epoch = self.sensor_epoch = None
         self.input_tracks = None
         self.window = 0
         self.last_seen = clock()
@@ -73,6 +77,8 @@ class Run:
         self.image_hash = None
         self.last_confirmed = None
         self.source_id = None
+        self.offset = None
+        self.recorded_positions = {}
         self.issued_positions = {}
         if scene == "stream":
             self.origin -= 10
@@ -106,7 +112,7 @@ class Run:
     def vehicles(self, ms):
         if self.input_tracks is None:
             return fleet(ms)
-        if self.scene == "stream":
+        if self.scene in ("stream", "recording"):
             return self.input_tracks
         return [
             dict(
@@ -157,9 +163,20 @@ class Run:
             self.register(obs.sourceId, signature)
             return None
         now = self.now
+        if self.scene == "recording":
+            if obs.offsetMs is None or (
+                self.offset is not None and obs.offsetMs <= self.offset
+            ):
+                raise ValueError("Recording requires increasing media timestamps")
+            if self.n >= 100:
+                raise ValueError("Recording limit reached")
+            if self.n and self.state == "PENDING" and self.current() != "UNKNOWN":
+                raise ValueError("Previous frame still being evaluated")
+        elif obs.offsetMs is not None:
+            raise ValueError("Media timestamps require recording mode")
 
         def stamp(at, limit):
-            if self.scene == "inspection":
+            if self.scene in ("inspection", "recording"):
                 if at is not None:
                     raise ValueError("Inspection takes untimed snapshots")
                 return now
@@ -176,9 +193,25 @@ class Run:
             dict(v.model_dump(exclude={"observedAt"}), atMs=stamp(v.observedAt, 2000))
             for v in obs.vehicles
         ]
+        if self.scene == "recording":
+            for v in obs.vehicles:
+                previous = self.recorded_positions.get(v.id)
+                if (
+                    previous
+                    and abs(v.m - previous[1]) * 1000
+                    > 80 * (obs.offsetMs - previous[0]) + 1e-6
+                ):
+                    raise ValueError(
+                        f"{v.id} moves faster than 80 m/s between timestamps"
+                    )
+            self.recorded_positions.update(
+                (v.id, (obs.offsetMs, v.m)) for v in obs.vehicles
+            )
         self.register(obs.sourceId, signature)
+        self.offset = obs.offsetMs
         self.input_tracks = tracks
         self.camera_at, self.sensor_at = ca, sa
+        self.camera_epoch, self.sensor_epoch = obs.cameraAt, obs.sensorAt
         self.source_id, self.image_hash = obs.sourceId, sha
         self.n += 1
         self.stamp, self.meters, self.frame = min(ca, sa), obs.visibilityM, "input"
@@ -189,7 +222,12 @@ class Run:
             None,
             None,
         )
-        self.log(f"Received {obs.sourceId} · {len(tracks)} vehicles")
+        label = (
+            f"Video {self.offset / 1000:g}s"
+            if self.offset is not None
+            else obs.sourceId
+        )
+        self.log(f"{label} · visibility {obs.visibilityM:g} m · {len(tracks)} vehicles")
         return raw
 
     def release(self, frame=None):
@@ -238,6 +276,7 @@ class Run:
             )
             data = dict(
                 **identity,
+                offsetMs=self.offset,
                 zone=self.zone,
                 nowMs=self.now,
                 vehicles=self.vehicles(self.now),
@@ -250,10 +289,14 @@ class Run:
                     if self.camera_at is not None
                     else self.stamp,
                     imageHash=self.image_hash,
+                    observedAt=self.camera_epoch,
                 ),
                 sensor=dict(
                     **obs,
                     visibilityM=self.meters,
+                    stationReport=self.station,
+                    observedAt=self.sensor_epoch,
+                    sourceMode=self.scene,
                     unit="m",
                     capturedMs=self.sensor_at
                     if self.sensor_at is not None
@@ -316,6 +359,11 @@ class Run:
             if self.state == "CONFIRMED":
                 self.last_confirmed = self.now
             self.log(f"S{n:02} · Lambda · " + self.state)
+            warned = [row["vehicle"] for row in rows if row["action"] == "WARN"]
+            self.log(
+                f"S{n:02} · {len(warned)} warned · {len(rows) - len(warned)} suppressed"
+                + (" · " + ", ".join(warned[:10]) if warned else "")
+            )
         except Exception as exc:
             if valid():
                 self.error = (
@@ -346,7 +394,7 @@ class Run:
         ).rowcount:
             return None
         remaining = self.stamp + 6000 - self.now
-        if self.scene == "stream":
+        if self.scene in ("stream", "recording"):
             remaining = min(
                 remaining, self.issued_positions[w["cab"]]["atMs"] + 2000 - self.now
             )
@@ -411,7 +459,9 @@ class Run:
             warnings=self.warnings(),
             duplicates=self.duplicates,
             error=self.error,
+            offsetMs=self.offset,
             scene=self.scene,
+            station=self.station,
             events=[
                 dict(r)
                 for r in self.db.execute(
