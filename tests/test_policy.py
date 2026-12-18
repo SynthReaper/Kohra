@@ -188,3 +188,34 @@ def test_no_late_grant(fault):
     asyncio.run(r.resolve(1, lambda: active[0], call=faulty))
     assert not r.warnings()
     assert r.current() != "CONFIRMED"
+
+
+@pytest.mark.parametrize("label", ["rain/strom", "foggy/hazy", "sun/clear"])
+@pytest.mark.parametrize("visibility", [90, 800])
+def test_tunnel_is_unknown_even_with_confident_weather(envelope, label, visibility):
+    raw = {
+        "label": label,
+        "candidate": "fog_haze" if label == "foggy/hazy" else "other",
+        "score": 0.99,
+        "durationMs": 100,
+    }
+    result = model.gate_scene(raw, 0.08)
+    assert result["rawWeather"] == raw
+    assert result["label"] == "Tunnel likely" and result["score"] is None
+    envelope["camera"].update(result)
+    envelope["sensor"]["visibilityM"] = visibility
+    verdict = evaluate(envelope)
+    assert verdict["evidence"] == "UNKNOWN"
+    assert all(row["action"] == "SUPPRESS" for row in verdict["decisions"])
+
+
+def test_scene_cannot_promote_weak_weather():
+    raw = {
+        "candidate": "uncertain",
+        "label": "foggy/hazy",
+        "score": 0.42,
+        "durationMs": 120,
+    }
+    assert model.gate_scene(raw, -0.1)["candidate"] == "uncertain"
+    with pytest.raises(ValueError):
+        model.gate_scene(raw, float("nan"))

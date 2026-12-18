@@ -101,7 +101,36 @@ def uploaded(blob):
     from io import BytesIO
 
     start = perf_counter()
-    return classify(infer(BytesIO(blob)), start)
+    from PIL import Image
+    from vision.scene import scene_margin
+
+    result = classify(infer(BytesIO(blob)), start)
+    with Image.open(BytesIO(blob), formats=["JPEG", "PNG"]) as frame:
+        margin = scene_margin(frame)
+    result["durationMs"] = round((perf_counter() - start) * 1000, 1)
+    return gate_scene(result, margin)
+
+
+def gate_scene(result, margin):
+    # Similarity differences are not calibrated probabilities. A scene veto
+    # cannot promote a weather prediction or alter the original model scores.
+    import math
+
+    if not math.isfinite(margin):
+        raise ValueError("Invalid scene result")
+    from vision.scene import TUNNEL_MARGIN
+
+    if margin >= TUNNEL_MARGIN:
+        return dict(
+            label="Tunnel likely",
+            score=None,
+            candidate="uncertain",
+            scene="tunnel",
+            sceneMargin=margin,
+            rawWeather=result,
+            durationMs=result["durationMs"],
+        )
+    return dict(result, sceneMargin=margin)
 
 
 if __name__ == "__main__":

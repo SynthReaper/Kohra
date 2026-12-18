@@ -37,7 +37,7 @@ export type Snapshot = {
   arrivedMs: number | null;
   visibility: number;
   frame: string;
-  camera: null | { label: string; score: number; durationMs: number };
+  camera: null | { label: string; score: number | null; durationMs: number };
   feed: boolean;
   vehicles: Vehicle[];
   decisions: { vehicle: string; action: string; reason: string }[];

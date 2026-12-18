@@ -34,3 +34,8 @@ Story (/) and dispatch console (/console/)
 Unbounded, Geist Mono, Inter and Tiro Devanagari Hindi via Fontsource · SIL Open Font License.
 Three.js (MIT) renders the corridor live; all 3D geometry, trees, pixel snow and shaders are procedural.
 Lenis (MIT) smooth scrolling.
+
+Tunnel scene review for uploaded imagery
+OpenAI CLIP ViT-B/32, quantized ONNX conversion by Xenova (MIT).
+https://huggingface.co/Xenova/clip-vit-base-patch32
+https://github.com/openai/CLIP/blob/main/LICENSE

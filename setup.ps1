@@ -36,6 +36,21 @@ foreach ($file in $files.Keys) {
         Move-Item -LiteralPath "$target.part" -Destination $target -Force
     }
 }
+$sceneRev = '6b7c523703ae26e39be4b03774966f8571c7f523'
+$sceneFiles = @{
+    'onnx/vision_model_quantized.onnx' = '583FD1110A514667812FEE7D684952AAF82A99B959760C8D7DCA7E0AB9839299'
+    'onnx/text_model_quantized.onnx' = '73BAAB855D406190DA9FAA498CFEDF65F15CF309F4CC7385B7B032E6D08E5C3A'
+    'tokenizer.json' = 'F7F3B7AF117D467B58374797691A6438D3E6B9E9CEF800DFD5DCED7F697A90CD'
+}
+New-Item -ItemType Directory -Path .local/scene -Force | Out-Null
+foreach ($file in $sceneFiles.Keys) {
+    $target = Join-Path .local/scene (Split-Path $file -Leaf)
+    if (!(Test-Path $target) -or (Get-FileHash $target).Hash -ne $sceneFiles[$file]) {
+        Invoke-WebRequest "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/$sceneRev/$file" -OutFile "$target.part"
+        if ((Get-FileHash "$target.part").Hash -ne $sceneFiles[$file]) { throw "Unexpected content in $file" }
+        Move-Item -LiteralPath "$target.part" -Destination $target -Force
+    }
+}
 npm.cmd --prefix frontend ci
 Assert-KohraExit
 npm.cmd --prefix frontend run build

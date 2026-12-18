@@ -15,7 +15,8 @@ from pydantic import BaseModel, Field
 from replay.engine import Run, database
 from replay.inputs import Input, Observation
 from replay.station import reports
-from vision.model import predict
+from vision.model import predict, uploaded
+from vision.scene import load_scene
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCAL = ROOT / ".local"
@@ -40,6 +41,7 @@ async def warm():
     global vision
     try:
         await asyncio.to_thread(predict, "delhi", "local")
+        await asyncio.to_thread(load_scene)
         vision = "ready"
     except Exception as e:
         print("Local inference unavailable:", e)
@@ -151,6 +153,37 @@ async def health():
         "policy": policy_status,
         "activeJobs": len(tasks),
         "capacity": MAX_JOBS,
+    }
+
+
+class CameraFrame(BaseModel):
+    image: str = Field(min_length=16, max_length=6000000)
+    offsetMs: int = Field(ge=0, le=3600000, strict=True)
+
+
+@app.post("/api/vision/review")
+async def review_frame(data: CameraFrame, x_session: str = Header()):
+    """Camera evidence only. No Run, invented telemetry, policy calls or receipts."""
+    import base64
+
+    if vision != "ready":
+        raise HTTPException(503, "Vision unavailable. Check setup and model files.")
+    reserve(x_session)
+    try:
+        blob = base64.b64decode(data.image, validate=True)
+        job = asyncio.create_task(asyncio.to_thread(uploaded, blob))
+        tasks.add(job)
+        job.add_done_callback(tasks.discard)
+        camera = await asyncio.shield(job)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(422, "Invalid camera frame") from exc
+    return {
+        "offsetMs": data.offsetMs,
+        "camera": camera,
+        "status": "UNKNOWN",
+        "visibilityM": None,
+        "vehicles": [],
+        "warnings": [],
     }
 
 
