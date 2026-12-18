@@ -83,6 +83,8 @@ export async function capture(signal: AbortSignal) {
       try {
         const decoder = new TextDecoder();
         let buffer = "";
+        // The port may open mid-message: discard text before the first newline.
+        let synced = false;
         while (true) {
           signal.throwIfAborted();
           const chunk = await reader.read();
@@ -90,8 +92,22 @@ export async function capture(signal: AbortSignal) {
             throw Error("No complete sensor report within 10 seconds.");
           buffer += decoder.decode(chunk.value, { stream: true });
           if (buffer.length > 4096) throw Error("Sensor message too long.");
-          if (!buffer.includes("\n")) continue;
-          const reading = parseReading(buffer.split("\n")[0], Date.now());
+          let reading;
+          while (!reading && buffer.includes("\n")) {
+            const end = buffer.indexOf("\n");
+            const line = buffer.slice(0, end).trim();
+            buffer = buffer.slice(end + 1);
+            if (!synced) {
+              synced = true;
+              continue;
+            }
+            try {
+              if (line) reading = parseReading(line, Date.now());
+            } catch {
+              // Skip malformed or stale lines until a fresh reading arrives.
+            }
+          }
+          if (!reading) continue;
           return {
             ...reading,
             ...snapshot(video),

@@ -59,17 +59,23 @@ async def reports() -> list[Report]:
     async with _lock:
         if time.monotonic() >= _retry:
             _retry = time.monotonic() + 90
-            _cache = []
+            fresh = []
             for attempt in range(2):
                 try:
-                    _cache = await asyncio.to_thread(fetch)
+                    fresh = await asyncio.to_thread(fetch)
                     break
                 except (httpx.TimeoutException, httpx.NetworkError):
                     if not attempt:
                         await asyncio.sleep(0.3)
                 except (httpx.HTTPError, ValueError, OSError):
                     break
-            if not _cache:
+            if fresh:
+                _cache = fresh
+            else:
+                # Keep the last good reports (still inside the 6-hour window) so
+                # a NOAA hiccup does not reject a report the user already chose.
+                cutoff = (time.time() - 21600) * 1000
+                _cache = [r for r in _cache if r.observedAt > cutoff]
                 _retry = time.monotonic() + 10
         if not _cache:
             raise HTTPException(
