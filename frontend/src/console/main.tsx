@@ -489,6 +489,7 @@ function App() {
               </div>
               {zone && scale && (
                 <Corridor
+                  animate={!!s && !inspection && !reduced}
                   extent={scale}
                   vehicles={vehicles}
                   zone={zone}
