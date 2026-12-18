@@ -1,10 +1,52 @@
 # Sending observations to Kohra
 
-Open the local [OpenAPI console](http://127.0.0.1:8765/docs) or see [the JSON schema](../contracts/openapi.json). This is a loopback adapter for authorized test data. No outbound device connection is made. Use pseudonymous vehicle IDs. Sampling coordinates are along-road metres and increase northward.
+Open the local [OpenAPI console](http://127.0.0.1:8765/docs) or see [the JSON schema](../contracts/openapi.json). This is a loopback adapter for authorized test data. The optional station view requests public data from NOAA. Camera and serial access each require a browser permission. Use pseudonymous vehicle IDs. Sampling coordinates are along-road metres and increase northward.
 
 ## Photo inspection
 
-Choose Analyze photo in the dashboard. Supply a JPEG or PNG below 4.4 MB with at most 16 million pixels. Enter visibility separately, select the carriageway and zone boundaries, and edit the vehicles. Choose which cab this browser monitors. The image is processed locally. Inspection assigns a new replay clock and advances the entered positions for the six-second exercise. It cannot establish the original time or location of an image.
+Choose **Sensor inputs → Manual simulation** in the dashboard. Supply a JPEG or PNG below 4.4 MB with at most 16 million pixels. Enter visibility separately, select the carriageway and zone boundaries, and edit the vehicles. Choose which cab this browser monitors. The image is processed locally. Inspection assigns a new replay clock and advances the entered positions for the six-second exercise. It cannot establish the original time or location of an image.
+
+## Observed visibility in a simulation
+
+Choose **Sensor inputs → Delhi airport** to request the previous six hours of [NOAA METAR observations](https://aviationweather.gov/data/api/) from VIDP. The server queries a fixed station, caches results for 90 seconds and sends no photos or vehicle data to NOAA. It reads explicit prevailing visibility in metres from supported reports and skips ambiguous or open-ended values. If the feed fails, retry after 10 seconds. No synthetic values are substituted.
+
+Choose a report and upload a road photo or take a camera snapshot. The report time is displayed in your browser's time zone. The airport and image may be far apart in space and time. All decisions and audio in this mode are hypothetical. The six-second expiry applies to the simulation clock. The original report and observation time stay in the audit export.
+
+For HTTP clients, GET `/api/station` returns report rows. Use a row's `observedAt` as the optional top-level `stationAt` on an inspection and copy its `visibilityM` into the observation. The server verifies both against the feed. Streams reject this option.
+
+## Camera and visibility adapter
+
+Choose **Sensor inputs → Camera + USB visibility sensor** in a desktop browser with [Web Serial](https://developer.mozilla.org/en-US/docs/Web/API/Serial/requestPort) on localhost. Use a synchronized, colocated visibility instrument with an adapter that emits UTF-8 JSON lines at 9600 baud. Each line must end in a newline. This example shows the format. The adapter must supply the actual measurement time in Unix milliseconds.
+
+```json
+{"visibilityM":348,"sensorAt":1797523200000}
+```
+
+One submission opens the camera and port, pairs a frame with a reading less than two seconds old, and closes both. No microphone is used. The frame timestamp records browser capture time. The browser sends simulated vehicle positions in a single stream packet. At two seconds the positions expire for playback eligibility. The device identity, calibration and location are operator responsibilities. Use the API below for repeated observations with independent vehicle timestamps.
+
+## Recorded video and fleet measurements
+
+Open **Sensor inputs → Video + CSV** on the local console. Select a browser-playable MP4 or WebM. Load a CSV or paste plain rows. The downloadable example uses synthetic measurements and needs a clip longer than 60 seconds. Replace the values with your own observations.
+
+```csv
+seconds,visibilityM,id,direction,m,speedMps
+0,700,F1,N,150,12
+0,700,F2,S,850,10
+60,120,F1,N,870,12
+60,120,F2,S,250,10
+```
+
+- Sort by seconds from the start of the clip. For each vehicle, a position change requiring more than 80 m/s is rejected. This checks the existing input speed limit across timestamps and cannot verify sensor accuracy. Each timestamp must fall inside the clip and within the first hour. Use up to 100 timestamps with at most 500 unique vehicle IDs per timestamp. Repeat the same visibility for every vehicle at that instant.
+- Positions are metres from the south end. Speeds are metres per second. Choose the monitored vehicle from the first group and set the affected carriageway and zone.
+- **Play in real time** plays the muted clip at normal speed from the first CSV timestamp. The corridor reads the video clock and interpolates metres between consecutive measurements for matching IDs and directions. Pausing holds both. A missing next position or direction change holds the last position until the next timestamp. After the final sample the last known positions stay fixed through the end of the video. If analysis falls behind, the player waits for it at the next sample.
+- **Analyze recording** advances through the same samples without playing the intervening video. Both modes send only the original CSV rows and corresponding still frames to local inference and SAM. Click the evidence to see the exact analyzed frame. Classifications can be unreliable under artificial lighting or in tunnels. The six-second evidence timeout runs on the processing clock. The audit keeps the original media offset separately. Skipped intervals are unobserved. Run each fog episode separately because warning deduplication spans the run.
+- Open **Review decisions** to filter by video minute and inspect warnings, conflicts and suppression reasons. The processing timeline uses elapsed run time. JSON export includes up to 100 samples and 2,000 recent events.
+- The schematic uses one scale across all recorded frames. Guided simulations reserve space for 90 seconds at a time, then expand the view. Disconnecting the evidence feed leaves simulated vehicle motion running.
+- Use the upload icon on the corridor to load a GeoJSON LineString or a Feature containing one, ordered south to north in longitude and latitude. The viewer uses approximate local distances for routes up to 100 km. The line is a display aid. The policy uses the entered zone and metre positions. The viewer cannot verify colocation or authenticity.
+
+For a one-minute local test, use a moving road video longer than 59.8 seconds with [traffic.csv](../tests/drive/traffic.csv) and [road.geojson](../tests/drive/road.geojson). The route, fleet and visibility are synthetic. Select Lake, choose north and leave the zone at 1000 to 1300 m. West travels south and Elm starts past the zone. Whether Lake gets a warning depends on the clip and the freshness of the result. For the automated Chrome check, run `.venv/Scripts/python tests/realtime.py path/to/your.mp4`. It follows the clip to its end and checks timing, pause and resume, vehicle separation and the exported sample timestamps. Add `--width 360` for a narrow viewport. No third-party video is included.
+
+To run the optional integration check with Chrome and FFmpeg installed, run `.venv/Scripts/python tests/recording.py` against the local stack. It uses a repeated still and changing measurements to isolate policy behavior.
 
 ## Timestamped input
 
