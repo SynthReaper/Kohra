@@ -1,6 +1,6 @@
 // Layout is in screen pixels. Never write display offsets back to the input.
 export type Point = { x: number; y: number };
-type Box = Point & { w: number; h: number };
+export type Box = Point & { w: number; h: number };
 export type Pin = Point & {
   id: string;
   south: boolean;
@@ -9,28 +9,25 @@ export type Pin = Point & {
 };
 export type Marker = Pin & { anchor: Point; name?: Box; label: string };
 
+// Keep each label connected to its own vehicle even in a tight cluster.
+function crosses(a: Point, b: Point, c: Point, d: Point) {
+  const side = (p: Point, q: Point, r: Point) =>
+    (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
 export function placeMarkers(
   pins: Pin[],
   selected: string,
   width: number,
   height: number,
   zone?: Point,
+  reserved: Box[] = [],
 ) {
   const small = width < 600;
   const scale = Math.min(1, width / 900, height / 380);
   const size = Math.max(0.57, scale);
-  const controls = small ? 170 : 222;
-  const obstacles: Box[] = [
-    { x: width - controls / 2, y: 0, w: controls, h: small ? 78 : 112 },
-    { x: width / 2, y: height, w: width, h: small ? 46 : 64 },
-  ];
-  if (!zone)
-    obstacles.push({
-      x: 0,
-      y: 0,
-      w: Math.min(width * 0.85, 660),
-      h: small ? 118 : 112,
-    });
+  const obstacles = [...reserved];
   const free = (box: Box, gap = 4) =>
     box.x - box.w / 2 >= 3 &&
     box.x + box.w / 2 <= width - 3 &&
@@ -52,8 +49,9 @@ export function placeMarkers(
     const radians = (pin.angle * Math.PI) / 180;
     const cos = Math.abs(Math.cos(radians)),
       sin = Math.abs(Math.sin(radians));
-    const w = (42 * cos + 20 * sin + 4) * size,
-      h = (42 * sin + 20 * cos + 4) * size;
+    // Imported positions are circular. Their footprint is independent of the schematic road.
+    const w = (zone ? 42 * cos + 20 * sin + 4 : 32) * size,
+      h = (zone ? 42 * sin + 20 * cos + 4 : 32) * size;
     const x = Math.max(w / 2 + 4, Math.min(width - w / 2 - 4, pin.x));
     const y = Math.max(h / 2 + 4, Math.min(height - h / 2 - 4, pin.y));
     const dir = pin.south ? -1 : 1;
@@ -120,23 +118,41 @@ export function placeMarkers(
       [0, step * 1.8],
       [0, -step * 1.8],
     ];
-    if (marker.id === selected) {
-      for (const dx of [w * 1.6, -w * 1.6, 0]) {
-        for (const dy of [
-          0,
-          step,
-          -step,
-          step * 2,
-          -step * 2,
-          step * 3,
-          -step * 3,
-        ])
-          offsets.push([dx, dy]);
-      }
+    for (const dx of [
+      w + 5,
+      -w - 5,
+      w * 1.6,
+      -w * 1.6,
+      0,
+      2 * w + 10,
+      -2 * w - 10,
+    ]) {
+      for (const dy of [
+        0,
+        step,
+        -step,
+        step * 2,
+        -step * 2,
+        step * 3,
+        -step * 3,
+      ])
+        offsets.push([dx, dy]);
     }
-    const box = offsets
-      .map(([dx, dy]) => ({ x: x + dx, y: marker.y + dy, w, h }))
-      .find((b) => free(b));
+    let box: Box | undefined;
+    for (const [dx, dy] of offsets) {
+      const candidate = { x: x + dx, y: marker.y + dy, w, h };
+      if (!free(candidate)) continue;
+      box ??= candidate;
+      if (
+        markers.some(
+          (other) =>
+            other.name && crosses(marker, candidate, other, other.name),
+        )
+      )
+        continue;
+      box = candidate;
+      break;
+    }
     if (box) {
       marker.name = box;
       obstacles.push(box);

@@ -500,9 +500,18 @@ function App() {
                 />
               )}
               <div className="controls">
-                <span className="timer" title="Processing time since start">
+                <span
+                  className="timer"
+                  title={
+                    recording
+                      ? "Video timestamp of this CSV sample"
+                      : "Processing time since start"
+                  }
+                >
                   <Activity />
-                  {stamp(s?.nowMs ?? 0)}
+                  {recording
+                    ? "Video " + stamp(s?.offsetMs ?? 0)
+                    : stamp(s?.nowMs ?? 0)}
                 </span>
                 <div className="spacer" />
                 {inspection ? (
@@ -608,7 +617,9 @@ function App() {
                     <Clock3 />
                     {stale && s?.lastConfirmed != null
                       ? "Last confirmed"
-                      : "Capture / AI arrival"}
+                      : recording
+                        ? "Analysis / AI arrival"
+                        : "Capture / AI arrival"}
                   </span>
                   <b>
                     {stale && s?.lastConfirmed != null
@@ -752,7 +763,10 @@ function App() {
                           ? "Approaching zone"
                           : "Past the zone";
                   const pos =
-                    zone && v.m >= zone.startM && v.m <= zone.endM
+                    zone &&
+                    (zone.direction === "N"
+                      ? v.m >= zone.startM && v.m < zone.endM
+                      : v.m > zone.startM && v.m <= zone.endM)
                       ? "Inside zone"
                       : Math.round(
                           Math.min(

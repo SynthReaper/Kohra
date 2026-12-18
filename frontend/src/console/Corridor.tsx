@@ -1,5 +1,5 @@
 import { readRoute } from "./route";
-import { placeMarkers } from "./markers";
+import { placeMarkers, type Box } from "./markers";
 import { memo, useState, useId, useRef, useLayoutEffect, useMemo } from "react";
 import {
   FileUp,
@@ -169,16 +169,35 @@ function CorridorView({
   ];
   const amber = !confirmed ? "#9aa8ba" : "#0d53af";
   const host = useRef<HTMLDivElement>(null);
-  const [pixels, resize] = useState({ w: 0, h: 0 });
+  const [pixels, resize] = useState({ w: 0, h: 0, reserved: [] as Box[] });
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      const { width: w, height: h } = entry.contentRect;
-      resize({ w, h });
+    const canvas = host.current!;
+    const controls = Array.from(
+      canvas.querySelectorAll<HTMLElement>(
+        ".maptools, .routefile, .mapfoot span",
+      ),
+    );
+    const observer = new ResizeObserver(() => {
+      const frame = canvas.getBoundingClientRect();
+      const reserved = controls.flatMap((control) => {
+        const rect = control.getBoundingClientRect();
+        if (!rect.width || !rect.height) return [];
+        return [
+          {
+            x: rect.left - frame.left + rect.width / 2,
+            y: rect.top - frame.top + rect.height / 2,
+            w: rect.width,
+            h: rect.height,
+          },
+        ];
+      });
+      resize({ w: frame.width, h: frame.height, reserved });
     });
-    observer.observe(host.current!);
+    observer.observe(canvas);
+    controls.forEach((control) => observer.observe(control));
     return () => observer.disconnect();
-  }, []);
-  const { w, h } = pixels;
+  }, [!!mapped, wide]);
+  const { w, h, reserved } = pixels;
   const paths = useMemo(
     () => (mapped ? [mapped.path(), mapped.path(zone.startM, zone.endM)] : []),
     [mapped, zone.startM, zone.endM],
@@ -233,6 +252,7 @@ function CorridorView({
           x: ((middle - bounds[0]) * w) / width,
           y: ((y(middle) - bounds[1]) * h) / height,
         },
+    reserved,
   );
 
   return (
