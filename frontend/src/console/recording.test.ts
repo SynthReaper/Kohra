@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { header, parseTrace } from "./recording";
+import { fleetAt, header, parseTrace } from "./recording";
 import { readRoute } from "./route";
 const row = "0,300,X,N,10,15";
 const parse = (rows: string) => parseTrace(header + "\n" + rows, 65, "test");
@@ -49,3 +49,22 @@ it.each([
 ])("rejects unsuitable tracks", (a, b) =>
   expect(() => route([a, b])).toThrow(),
 );
+
+it("interpolates by ID on the video clock without rewriting the measurements", () => {
+  const a = parse(
+    "0,100,A,N,100,10\n0,100,B,S,600,12\n2.5,200,B,S,570,12\n2.5,200,A,N,130,14",
+  );
+  expect(fleetAt(a, 625).map((v) => v.m)).toEqual([107.5, 592.5]);
+  expect(fleetAt(a, 1250)[0].speedMps).toBe(12);
+  expect(fleetAt(a, 2500)).toBe(a[1].vehicles);
+  expect(fleetAt(a, 59000)).toEqual(a[1].vehicles);
+  expect(a[0].vehicles[0].m).toBe(100);
+});
+it("does not invent a car before its first sample, across a reversal or after removal", () => {
+  const a = parse(
+    "1,100,A,N,100,10\n1,100,B,S,600,12\n5,200,A,S,140,15\n5,200,C,N,20,5",
+  );
+  expect(fleetAt(a, 999)).toEqual([]);
+  expect(fleetAt(a, 3000)).toEqual(a[0].vehicles);
+  expect(fleetAt(a, 5000).map((v) => v.id)).toEqual(["A", "C"]);
+});

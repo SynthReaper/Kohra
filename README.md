@@ -99,7 +99,7 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 
 ### Test your own recording
 
-Open **Sensor inputs → Video + CSV** to pair a local clip with timestamped visibility and vehicle measurements. Use the corridor upload button for an optional GeoJSON track. Review decisions by minute and export the audit. The [recording guide](docs/inputs.md#recorded-video-and-fleet-measurements) includes the CSV format, limits and an integration test.
+Open **Sensor inputs → Video + CSV** to pair a local clip with timestamped visibility and vehicle measurements. Use the corridor upload button for an optional GeoJSON track. Choose **Play in real time** for synced vehicle motion or **Analyze recording** to step through sampled frames automatically. Review decisions by minute and export the audit. The [recording guide](docs/inputs.md#recorded-video-and-fleet-measurements) includes the CSV format, limits and an integration test.
 
 ### Reproduce the judge walkthrough
 

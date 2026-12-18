@@ -4,7 +4,7 @@ export type Point = {
   visibilityM: number;
   vehicles: Vehicle[];
 };
-export type Recording = { file: File; points: Point[] };
+export type Recording = { file: File; points: Point[]; realtime?: boolean };
 export const header = "seconds,visibilityM,id,direction,m,speedMps";
 export function parseTrace(csv: string, duration: number, segment: string) {
   const lines = csv.trim().split(/\r?\n/);
@@ -133,4 +133,26 @@ export async function readFrame(
     video.load();
     URL.revokeObjectURL(src);
   }
+}
+
+// Display only. Do not create observations between actual CSV timestamps.
+export function fleetAt(points: Point[], ms: number): Vehicle[] {
+  const i = points.findIndex((p) => p.offsetMs > ms);
+  if (i < 0) return points.at(-1)?.vehicles ?? [];
+  if (i === 0) return [];
+  const a = points[i - 1],
+    b = points[i];
+  if (ms === a.offsetMs) return a.vehicles;
+  const next = new Map(b.vehicles.map((v) => [v.id, v]));
+  const fraction = (ms - a.offsetMs) / (b.offsetMs - a.offsetMs);
+  return a.vehicles.map((v) => {
+    const end = next.get(v.id);
+    if (!end || end.direction !== v.direction || end.segment !== v.segment)
+      return v;
+    return {
+      ...v,
+      m: v.m + (end.m - v.m) * fraction,
+      speedMps: v.speedMps + (end.speedMps - v.speedMps) * fraction,
+    };
+  });
 }

@@ -108,3 +108,15 @@ it("leaves room for a wrapped route panel and all five recorded labels", () => {
       ).toBe(true);
   }
 });
+
+it("keeps passing cars in opposite lanes on a diagonal bend", () => {
+  const a = { ...pin, x: 300, y: 200, carScale: 0.5, angle: -45 };
+  const b = { ...a, x: 318.4, y: 218.4, angle: 135, south: true, id: "B" };
+  const { markers } = placeMarkers([a, b], "A", 940, 400);
+  expect(markers.map((m) => [m.x, m.y])).toEqual([
+    [300, 200],
+    [318.4, 218.4],
+  ]);
+  const colliding = placeMarkers([a, { ...b, x: 300, y: 200 }], "A", 940, 400);
+  expect(colliding.markers[1].x).not.toBe(300);
+});

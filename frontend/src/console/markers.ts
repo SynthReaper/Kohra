@@ -1,11 +1,12 @@
 // Layout is in screen pixels. Never write display offsets back to the input.
 export type Point = { x: number; y: number };
-export type Box = Point & { w: number; h: number };
+export type Box = Point & { w: number; h: number; radius?: number };
 export type Pin = Point & {
   id: string;
   south: boolean;
   angle: number;
   metres: number;
+  carScale?: number;
 };
 export type Marker = Pin & { anchor: Point; name?: Box; label: string };
 
@@ -16,6 +17,8 @@ function crosses(a: Point, b: Point, c: Point, d: Point) {
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
+export const markerScale = (width: number, height: number) =>
+  Math.max(0.57, Math.min(1, width / 900, height / 380));
 export function placeMarkers(
   pins: Pin[],
   selected: string,
@@ -25,8 +28,7 @@ export function placeMarkers(
   reserved: Box[] = [],
 ) {
   const small = width < 600;
-  const scale = Math.min(1, width / 900, height / 380);
-  const size = Math.max(0.57, scale);
+  const size = markerScale(width, height);
   const obstacles = [...reserved];
   const free = (box: Box, gap = 4) =>
     box.x - box.w / 2 >= 3 &&
@@ -35,6 +37,11 @@ export function placeMarkers(
     box.y + box.h / 2 <= height - 3 &&
     obstacles.every(
       (b) =>
+        // Rotated cars in opposite lanes can have overlapping rectangular
+        // bounds even when their enclosing circles are completely separate.
+        (box.radius !== undefined &&
+          b.radius !== undefined &&
+          Math.hypot(box.x - b.x, box.y - b.y) >= box.radius + b.radius) ||
         Math.abs(box.x - b.x) >= (box.w + b.w) / 2 + gap ||
         Math.abs(box.y - b.y) >= (box.h + b.h) / 2 + gap,
     );
@@ -49,9 +56,9 @@ export function placeMarkers(
     const radians = (pin.angle * Math.PI) / 180;
     const cos = Math.abs(Math.cos(radians)),
       sin = Math.abs(Math.sin(radians));
-    // Imported positions are circular. Their footprint is independent of the schematic road.
-    const w = (zone ? 42 * cos + 20 * sin + 4 : 32) * size,
-      h = (zone ? 42 * sin + 20 * cos + 4 : 32) * size;
+    const car = pin.carScale ?? (zone ? 1 : 0);
+    const w = (car ? (42 * cos + 20 * sin + 4) * car : 32) * size,
+      h = (car ? (42 * sin + 20 * cos + 4) * car : 32) * size;
     const x = Math.max(w / 2 + 4, Math.min(width - w / 2 - 4, pin.x));
     const y = Math.max(h / 2 + 4, Math.min(height - h / 2 - 4, pin.y));
     const dir = pin.south ? -1 : 1;
@@ -70,8 +77,17 @@ export function placeMarkers(
       [0, 3],
       [0, -3],
     ];
+    const radius = pin.carScale
+      ? Math.hypot(21, 10) * pin.carScale * size
+      : undefined;
     const box = candidates
-      .map(([u, v]) => ({ x: x + u * (w + 6), y: y + v * (h + 6), w, h }))
+      .map(([u, v]) => ({
+        x: x + u * (w + 6),
+        y: y + v * (h + 6),
+        w,
+        h,
+        radius,
+      }))
       .find((b) => free(b, 1));
     if (!box) continue;
     obstacles.push(box);

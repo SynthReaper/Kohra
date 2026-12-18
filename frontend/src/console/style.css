@@ -533,6 +533,7 @@ small {
   border-radius: 0;
   padding: 0;
 }
+.photo video,
 .photo img {
   width: 100%;
   height: 100%;
@@ -1296,4 +1297,13 @@ main > .report {
   .canvas:not(.enlarged) {
     min-height: 230px;
   }
+}
+
+.photo video {
+  object-fit: contain;
+  background: #0c1a34;
+}
+.inspect .formend {
+  flex-wrap: wrap;
+  gap: 8px;
 }
