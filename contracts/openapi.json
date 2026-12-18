@@ -43,6 +43,54 @@
         }
       }
     },
+    "/api/vision/review": {
+      "post": {
+        "summary": "Review Frame",
+        "description": "Camera evidence only. No Run, invented telemetry, policy calls or receipts.",
+        "operationId": "review_frame_api_vision_review_post",
+        "parameters": [
+          {
+            "name": "x-session",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraFrame"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/scenario": {
       "get": {
         "summary": "Preview",
@@ -462,6 +510,28 @@
   },
   "components": {
     "schemas": {
+      "CameraFrame": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "maxLength": 6000000,
+            "minLength": 16,
+            "title": "Image"
+          },
+          "offsetMs": {
+            "type": "integer",
+            "maximum": 3600000.0,
+            "minimum": 0.0,
+            "title": "Offsetms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image",
+          "offsetMs"
+        ],
+        "title": "CameraFrame"
+      },
       "Control": {
         "properties": {
           "commandId": {
