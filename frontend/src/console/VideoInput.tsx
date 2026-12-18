@@ -1,16 +1,20 @@
+import { CameraReview } from "./CameraReview";
 import { useEffect, useState } from "react";
 import { header, parseTrace, readFrame, type Recording } from "./recording";
 import type { Input, Zone } from "./client";
 
 export function VideoInput({
   zone,
+  stopReplay,
   start,
   busy,
 }: {
   zone: Zone;
   start: (i: Input, url: string, r: Recording) => void;
   busy: boolean;
+  stopReplay: () => void;
 }) {
+  const [review, reviewOnly] = useState(false);
   const [file, setFile] = useState<File>(),
     [url, setUrl] = useState(""),
     [duration, setDuration] = useState(0),
@@ -33,6 +37,15 @@ export function VideoInput({
     } catch (e) {
       issue = String(e);
     }
+  if (review && file && url)
+    return (
+      <CameraReview
+        file={file}
+        url={url}
+        duration={duration}
+        back={() => reviewOnly(false)}
+      />
+    );
   const ids = points[0]?.vehicles.map((v) => v.id) ?? [];
   const monitor = ids.includes(cab) ? cab : ids[0];
   return (
@@ -104,6 +117,18 @@ export function VideoInput({
             error("Unsupported video. Choose a playable MP4 or WebM.")
           }
         />
+      )}
+      {file && duration > 0 && (
+        <button
+          type="button"
+          disabled={busy || working}
+          onClick={() => {
+            stopReplay();
+            reviewOnly(true);
+          }}
+        >
+          Review video only
+        </button>
       )}
       <div className="report">
         <label>

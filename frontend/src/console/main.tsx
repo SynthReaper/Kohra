@@ -679,12 +679,14 @@ function App() {
                   </span>
                   <b>
                     {s?.camera
-                      ? s.camera.score < 0.6
-                        ? "Uncertain"
-                        : s.camera.label.replace("rain/strom", "rain/storm") +
-                          " · " +
-                          (s.camera.score * 100).toFixed(1) +
-                          "%"
+                      ? s.camera.score === null
+                        ? "Tunnel likely · unknown"
+                        : s.camera.score < 0.6
+                          ? "Uncertain"
+                          : s.camera.label.replace("rain/strom", "rain/storm") +
+                            " · " +
+                            (s.camera.score * 100).toFixed(1) +
+                            "%"
                       : "Awaiting frame"}
                   </b>
                 </div>
@@ -1027,7 +1029,16 @@ function App() {
               </button>
             </div>
             {videoMode ? (
-              <VideoInput zone={base.zone} start={analyze} busy={busy} />
+              <VideoInput
+                zone={base.zone}
+                start={analyze}
+                busy={busy}
+                stopReplay={() => {
+                  p.stop();
+                  set(undefined);
+                  setRecord(undefined);
+                }}
+              />
             ) : (
               <Inspect {...base} start={analyze} busy={busy} />
             )}
@@ -1047,12 +1058,14 @@ function App() {
             />
             <p>
               {s?.camera
-                ? s.camera.label.replace("rain/strom", "rain/storm") +
-                  " · " +
-                  (s.camera.score * 100).toFixed(2) +
-                  "% · " +
-                  s.camera.durationMs +
-                  " ms"
+                ? s.camera.score === null
+                  ? "Tunnel likely · weather unknown"
+                  : s.camera.label.replace("rain/strom", "rain/storm") +
+                    " · " +
+                    (s.camera.score * 100).toFixed(2) +
+                    "% · " +
+                    s.camera.durationMs +
+                    " ms"
                 : "No model result yet"}
             </p>
             <p>

@@ -76,6 +76,14 @@ export async function readFrame(
   file: File,
   point: Point,
 ): Promise<Input["observation"]> {
+  return {
+    ...point,
+    sourceId: "clip_" + point.offsetMs,
+    image: await readImage(file, point.offsetMs),
+  };
+}
+
+export async function readImage(file: File, offsetMs: number) {
   const video = document.createElement("video");
   const src = URL.createObjectURL(file);
   video.muted = true;
@@ -90,7 +98,7 @@ export async function readFrame(
       const timer = setTimeout(fail, 12000);
       video.onerror = fail;
       video.onloadedmetadata = () => {
-        video.currentTime = point.offsetMs / 1000;
+        video.currentTime = offsetMs / 1000;
       };
       video.onseeked = () => {
         clearTimeout(timer);
@@ -123,11 +131,7 @@ export async function readFrame(
         0.9,
       );
     });
-    return {
-      ...point,
-      sourceId: "clip_" + point.offsetMs,
-      image,
-    };
+    return image;
   } finally {
     video.removeAttribute("src");
     video.load();

@@ -8,7 +8,7 @@ type Audit = {
       offsetMs?: number;
       nowMs: number;
       sensor: { visibilityM: number };
-      camera: { label: string; score: number; durationMs: number };
+      camera: { label: string; score: number | null; durationMs: number };
       vehicles: {
         id: string;
         m: number;
@@ -134,8 +134,12 @@ export function History({
           <details key={r.sample}>
             <summary>{title}</summary>
             <small>
-              Model score {(r.input.camera.score * 100).toFixed(1)}% ·{" "}
-              {r.input.camera.durationMs ?? "—"} ms · Run time{" "}
+              {r.input.camera.score === null
+                ? "Tunnel likely · weather unknown"
+                : "Model score " +
+                  (r.input.camera.score * 100).toFixed(1) +
+                  "%"}{" "}
+              · {r.input.camera.durationMs ?? "—"} ms · Run time{" "}
               {stamp(r.input.nowMs)}
             </small>
             {rows.map((v, i) => (

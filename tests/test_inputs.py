@@ -147,3 +147,31 @@ def test_session_ownership_and_retry(monkeypatch):
             ).status_code == 429
 
     asyncio.run(test())
+
+
+def test_no_telemetry_review_is_isolated(monkeypatch):
+    monkeypatch.setattr(service, "vision", "ready")
+    monkeypatch.setattr(
+        service, "uploaded", lambda blob: {"candidate": "fog_haze", "score": 0.98}
+    )
+
+    async def review():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=service.app),
+            base_url="http://test",
+            headers={"x-session": "camera-only"},
+        ) as client:
+            response = await client.post(
+                "/api/vision/review", json={"image": PHOTO, "offsetMs": 3400}
+            )
+            assert response.status_code == 200
+            result = response.json()
+            assert result["status"] == "UNKNOWN" and result["visibilityM"] is None
+            assert result["vehicles"] == [] and result["warnings"] == []
+            assert "camera-only" not in service.sessions
+            invalid = await client.post(
+                "/api/vision/review", json={"image": "!" * 16, "offsetMs": 0}
+            )
+            assert invalid.status_code == 422
+
+    asyncio.run(review())
