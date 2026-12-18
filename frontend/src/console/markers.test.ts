@@ -1,0 +1,77 @@
+import { expect, it } from "vitest";
+import { placeMarkers } from "./markers";
+
+const pin = {
+  id: "A",
+  x: 260,
+  y: 108,
+  metres: 16150,
+  angle: -22,
+  south: false,
+};
+it.each([
+  [334, 230],
+  [940, 380],
+  [1440, 850],
+])("separates cabs at the same metre on %i x %i maps", (width, height) => {
+  const point = { ...pin, x: width * 0.87, y: height * 0.4 };
+  const { markers, badge, size } = placeMarkers(
+    [
+      { ...point, id: "C" },
+      point,
+      { ...point, id: "B", x: width * 0.1, y: height * 0.73, south: true },
+    ],
+    "A",
+    width,
+    height,
+    { x: width / 2, y: height / 2 },
+  );
+  expect(markers.map((m) => m.id)).toEqual(["A", "C", "B"]);
+  expect(markers[0].x).toBe(point.x);
+  expect(markers[1].anchor).toEqual({ x: point.x, y: point.y });
+  expect(markers[1].metres).toBe(point.metres);
+  expect(markers.every((m) => m.name)).toBe(true);
+  const boxes = [
+    ...markers.map((m) => ({ ...m, w: 46.5 * size, h: 34.3 * size })),
+    ...markers.map((m) => m.name!),
+    ...(badge ? [badge] : []),
+  ];
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) {
+      expect(
+        Math.abs(a.x - b.x) >= (a.w + b.w) / 2 ||
+          Math.abs(a.y - b.y) >= (a.h + b.h) / 2,
+      ).toBe(true);
+    }
+});
+it("prioritizes the selected vehicle in a dense group without pinning offscreen vehicles to edges", () => {
+  const fleet = Array.from({ length: 14 }, (_, i) => ({
+    ...pin,
+    id: String(i),
+  }));
+  const { markers } = placeMarkers(
+    [...fleet, { ...pin, x: -10 }],
+    "13",
+    620,
+    310,
+  );
+  expect(markers[0].id).toBe("13");
+  expect(markers[0].name).toBeDefined();
+  expect(markers.some((m) => m.id === "A")).toBe(false);
+  expect(new Set(markers.map((m) => [m.x, m.y].join())).size).toBe(
+    markers.length,
+  );
+});
+
+it("counts only visible markers toward the limit and keeps the selected cab", () => {
+  const fleet = Array.from({ length: 500 }, (_, i) => ({
+    ...pin,
+    id: String(i),
+    x: (i - 480) * 65,
+    y: 160,
+  }));
+  const { markers } = placeMarkers(fleet, "499", 1440, 400);
+  expect(markers).toHaveLength(14);
+  expect(markers[0].id).toBe("499");
+  expect(markers.every((m) => m.anchor.x >= 0)).toBe(true);
+});
