@@ -21,7 +21,7 @@ type Sample = {
 
 function evidence(scene: Settings["scene"], metres: number) {
   if (scene === "mist") return "UNKNOWN";
-  if ((scene === "fog") !== metres <= 200) return "CONFLICT";
+  if ((scene === "fog") !== (metres <= 200)) return "CONFLICT";
   return scene === "fog" ? "CONFIRMED" : "NO_CONFIRMED_FOG";
 }
 

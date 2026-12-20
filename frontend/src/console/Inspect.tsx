@@ -1,4 +1,5 @@
 import { capture, cameraPhoto } from "./sensor";
+import { roadPhoto } from "./media";
 import { reports, type Report } from "./client";
 import { useRef, useEffect, useState } from "react";
 import { FileImage, Plus, Trash2, ScanLine } from "lucide-react";
@@ -62,19 +63,19 @@ export function Inspect({
     image("");
     setMsg("");
     if (!file) return;
-    if (
-      file.size > 4400000 ||
-      !["image/jpeg", "image/png"].includes(file.type)
-    ) {
-      setMsg("Choose a JPEG or PNG below 4.4 MB.");
-      return;
-    }
     wait(true);
-    const reader = new FileReader();
-    reader.onloadend = () => wait(false);
-    reader.onload = () => image(String(reader.result));
-    reader.onerror = () => setMsg("Unable to read image");
-    reader.readAsDataURL(file);
+    void roadPhoto(file)
+      .then((normalized) => {
+        const reader = new FileReader();
+        reader.onloadend = () => wait(false);
+        reader.onload = () => image(String(reader.result));
+        reader.onerror = () => setMsg("Unable to read image");
+        reader.readAsDataURL(normalized);
+      })
+      .catch((e) => {
+        wait(false);
+        setMsg(String(e));
+      });
   }
   const field = (i: number, v: Partial<Vehicle>) =>
     update(list.map((row, k) => (k === i ? { ...row, ...v } : row)));

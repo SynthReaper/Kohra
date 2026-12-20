@@ -51,6 +51,7 @@ import {
   type Settings,
   type Snapshot,
 } from "./client";
+import { roadVideo, stillAsset } from "./media";
 import { Corridor } from "./Corridor";
 import "./style.css";
 const BASE = import.meta.env.BASE_URL; // "/" locally, "/Kohra/" on GitHub Pages
@@ -180,7 +181,6 @@ function App() {
   }, [complete, p, s?.id]);
   const stale =
     complete || (!!s && (s.nowMs - s.capturedMs + age >= 6000 || age >= 2000));
-  const last = s?.events.find((e) => e.message.endsWith("· CONFIRMED"));
   const status = stale ? "UNKNOWN" : (s?.status ?? "READY");
 
   const active = !!s && !p.stopped && !complete;
@@ -237,6 +237,12 @@ function App() {
   const [selected, select] = useState(""),
     [inputPhoto, photo] = useState(""),
     [query, filter] = useState("");
+  const asset = stillAsset(frame);
+  const evidenceImage = inspection
+    ? inputPhoto
+    : asset
+      ? BASE + asset
+      : undefined;
   const zone = s?.zone ?? base?.zone;
   const [record, setRecord] = useState<Recording>(),
     [paused, pause] = useState(false),
@@ -266,9 +272,18 @@ function App() {
   useEffect(() => {
     if (!playback) return;
     const el = video.current!;
-    const url = URL.createObjectURL(playback.clip.file);
-    el.src = url;
-    el.currentTime = playback.clip.points[0].offsetMs / 1000;
+    let cancelled = false;
+    let url: string | undefined;
+    void roadVideo(playback.clip.file)
+      .then((media) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(media);
+        el.src = url;
+        el.currentTime = playback.clip.points[0].offsetMs / 1000;
+      })
+      .catch((e) => {
+        if (!cancelled) error(String(e));
+      });
     p.canPlay = (state) => {
       if (
         el.paused ||
@@ -292,11 +307,12 @@ function App() {
       );
     };
     return () => {
+      cancelled = true;
       p.canPlay = undefined;
       el.pause();
       el.removeAttribute("src");
       el.load();
-      URL.revokeObjectURL(url);
+      if (url) URL.revokeObjectURL(url);
     };
   }, [playback, p]);
   useEffect(() => {
@@ -741,7 +757,7 @@ function App() {
                 ) : (
                   <img
                     key={frame}
-                    src={inspection ? inputPhoto : BASE + frame + ".jpg"}
+                    src={evidenceImage}
                     alt="Source road scene"
                   />
                 )}
@@ -1166,11 +1182,7 @@ function App() {
                 estimates. Tunnel lighting can confuse the classifier.
               </p>
             )}
-            <img
-              width="100%"
-              alt="Camera source"
-              src={inspection ? inputPhoto : BASE + frame + ".jpg"}
-            />
+            <img width="100%" alt="Camera source" src={evidenceImage} />
             <p>
               {s?.camera
                 ? s.camera.score === null
@@ -1280,7 +1292,13 @@ function App() {
                 disabled={active}
                 value={scene}
                 onChange={(e) =>
-                  setScene(e.target.value as keyof typeof scenes)
+                  setScene(
+                    e.target.value === "mist"
+                      ? "mist"
+                      : e.target.value === "highway"
+                        ? "highway"
+                        : "fog",
+                  )
                 }
               >
                 {Object.entries(scenes).map(([k, v]) => (

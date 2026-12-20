@@ -1,3 +1,4 @@
+import { roadVideo } from "./media";
 import { readRoute } from "./route";
 import { CameraReview } from "./CameraReview";
 import { useEffect, useRef, useState } from "react";
@@ -33,20 +34,33 @@ export function VideoInput({
   }>();
   const [checking, check] = useState(false);
   const [review, reviewOnly] = useState(false);
-  const [file, setFile] = useState<File>(),
-    [url, setUrl] = useState(""),
-    [duration, setDuration] = useState(0),
+  const [selected, selectFile] = useState<File>();
+  const [media, setMedia] = useState<{ file: File; url: string }>();
+  const { file, url } = media ?? {};
+  const [duration, setDuration] = useState(0),
     [csv, update] = useState(""),
     [z, set] = useState({ ...zone, id: "recorded-road" }),
     [cab, listen] = useState(""),
     [msg, error] = useState(""),
     [working, wait] = useState(false);
   useEffect(() => {
-    if (!file) return;
-    const src = URL.createObjectURL(file);
-    setUrl(src);
-    return () => URL.revokeObjectURL(src);
-  }, [file]);
+    if (!selected) return;
+    let cancelled = false;
+    let src: string | undefined;
+    void roadVideo(selected)
+      .then((file) => {
+        if (cancelled) return;
+        src = URL.createObjectURL(file);
+        setMedia({ file, url: src });
+      })
+      .catch((e) => {
+        if (!cancelled) error(String(e));
+      });
+    return () => {
+      cancelled = true;
+      if (src) URL.revokeObjectURL(src);
+    };
+  }, [selected]);
   useEffect(() => {
     match(undefined);
     check(false);
@@ -188,7 +202,8 @@ export function VideoInput({
             error("");
             setMode("strict");
             setDuration(0);
-            setFile(e.target.files?.[0]);
+            setMedia(undefined);
+            selectFile(e.target.files?.[0]);
           }}
         />
       </label>

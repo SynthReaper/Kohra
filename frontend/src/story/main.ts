@@ -35,7 +35,6 @@ root.classList.add("js");
 if (reduced) root.classList.add("reduced");
 
 /* ------------------------------------------------------------------ Loader */
-const loader = $(".loader");
 const loaderVis = $("[data-loader-vis]");
 const loaderBar = $("[data-loader-bar]");
 let loadP = 0;
@@ -61,7 +60,6 @@ if (!lenis) {
 const track = $("[data-track]");
 const stage = $("[data-stage]");
 const chapters = $$("[data-chapter]");
-const nav = $("[data-nav]");
 
 /** Layout is read once per resize, never inside the frame loop (reads after style writes force sync layout). */
 const layout = { trackTop: 0, trackH: 0, chapterH: 1, stageW: 1, stageH: 1, panels: [] as { l: number; r: number; t: number; b: number }[] };

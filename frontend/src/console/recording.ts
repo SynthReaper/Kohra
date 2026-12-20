@@ -1,5 +1,6 @@
 import type { readRoute } from "./route";
 import type { Input, Vehicle } from "./client";
+import { roadVideo } from "./media";
 export type Point = {
   cameraAt?: number;
   sensorAt?: number;
@@ -105,8 +106,9 @@ export async function readImage(
   exact = false,
   checkOnly = false,
 ) {
+  const media = await roadVideo(file);
   const video = document.createElement("video");
-  const src = URL.createObjectURL(file);
+  const src = URL.createObjectURL(media);
   video.muted = true;
   if (exact && !video.requestVideoFrameCallback) {
     URL.revokeObjectURL(src);
