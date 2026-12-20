@@ -15,7 +15,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-r187-0c1a34?logo=threedotjs&logoColor=white)](frontend/src/story/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2984d6)](LICENSE)
 
-[**Judge guide**](JUDGING.md) · [Test samples](samples/) · [Demo video · 2:52](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md) · [Contributors](#contributors)
+[**Judge guide**](JUDGING.md) · [Test samples](samples/) · [Demo video · 3:40](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md) · [Contributors](#contributors)
 
 <img src="docs/images/demo-story.gif" alt="Scrolling the Kohra story: a WebGL drive into a fog bank on NH-44, past the camera and sensor, to the Lambda decision" width="100%">
 

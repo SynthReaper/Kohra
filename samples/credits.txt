@@ -28,7 +28,7 @@ SigLIP-based weather classification, local inference or stored model outputs.
 A score is not calibrated confidence or a visibility measurement.
 
 kohra.mp3 · Hindi warning “आगे घना कोहरा है।” in a female voice, supplied by the Kohra team.
-evidence/Kohra.mp4 · Demo video recorded from the local stack (Chrome, local SigLIP, AWS SAM). English voiceover generated with Sarvam AI Bulbul v3 (male voice "rahul"). The alert in the soundtrack is kohra.mp3, placed where the console logged each playback start.
+evidence/Kohra.mp4 · Demo video: an animated introduction made in HTML and rendered frame by frame, then footage recorded from the local stack (Chrome, local SigLIP, the policy Lambda in AWS SAM). English voiceover generated with Sarvam AI Bulbul v4 (female voice "simran_en_therapist"). The ambient bed and transition sounds were synthesized with ffmpeg. The alert in the soundtrack is kohra.mp3, placed where the console logged each playback start.
 Icons via Lucide · ISC and MIT. See dependency licences.
 
 Story (/) and dispatch console (/console/)

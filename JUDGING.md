@@ -2,7 +2,7 @@
 
 A dispatcher has three cabs near fog. Which one needs the Hindi warning, and did its browser actually start playing it?
 
-**[Watch the 2 min 52 s demo](evidence/Kohra.mp4)** · [Submission writeup](SUBMISSION.md) · [Inspect a real replay export](evidence/south-audit.json) · [Deployment options](docs/deployment.md)
+**[Watch the 3 min 40 s demo](evidence/Kohra.mp4)** · [Submission writeup](SUBMISSION.md) · [Inspect a real replay export](evidence/south-audit.json) · [Deployment options](docs/deployment.md)
 
 If GitHub shows a file page, use **Download raw file** to play the MP4. The recorded build runs the decision function through AWS SAM locally. The scenery, road, sensor values and fleet form a controlled simulation. The weather model processes recorded images. No road deployment or driver response was measured.
 
