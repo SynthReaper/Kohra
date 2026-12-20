@@ -2,7 +2,7 @@
 
 Use the **full local SAM setup** for imports. With the server running, open [Dispatch](http://127.0.0.1:8765/console/). The ready-to-use files are in the repository's `samples/` folder. If you downloaded the sample pack separately, extract it first. No FFmpeg or cloud credentials are needed to use these files.
 
-Wait for **Start replay**, then click **Enable audio** once. Leave the guided replay stopped. Choose **Sensor inputs**. The Docker shortcut, static preview and optional hosted package only demonstrate the bundled replay.
+Wait for **Start replay**, then click **Enable audio** once. Leave the guided replay stopped. Choose **Sensor inputs**. The Docker shortcut, browser demo and optional hosted package only demonstrate the bundled replay.
 
 These are test montages, invented roads and synthetic fleet measurements. They do not establish actual road visibility. Each submission starts a new run. Only the monitored cab can play through this browser.
 

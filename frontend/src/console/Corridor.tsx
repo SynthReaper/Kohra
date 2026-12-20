@@ -1,3 +1,4 @@
+import { browserDemo } from "./client";
 import { useMediaTime, type Playback } from "./playback";
 import { fleetAt } from "./recording";
 import { readRoute } from "./route";
@@ -605,65 +606,70 @@ function CorridorView({
           },
         )}
       </svg>
-      <div
-        className="routefile"
-        hidden={!track && !issue}
-        style={{
-          display: archiveRoute || (!track && !issue) ? "none" : undefined,
-        }}
-      >
-        <label>
-          {track ? "Replace route" : "Load route"}
-          <input
-            id={uid + "track"}
-            aria-label="GeoJSON route"
-            type="file"
-            accept=".geojson,.json"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              e.target.value = "";
-              try {
-                if (file.size > 2000000) throw Error("Use a track below 2 MB.");
-                route(readRoute(await file.text()));
+      {!browserDemo && (
+        <div
+          className="routefile"
+          hidden={!track && !issue}
+          style={{
+            display: archiveRoute || (!track && !issue) ? "none" : undefined,
+          }}
+        >
+          <label>
+            {track ? "Replace route" : "Load route"}
+            <input
+              id={uid + "track"}
+              aria-label="GeoJSON route"
+              type="file"
+              accept=".geojson,.json"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                e.target.value = "";
+                try {
+                  if (file.size > 2000000)
+                    throw Error("Use a track below 2 MB.");
+                  route(readRoute(await file.text()));
+                  problem("");
+                  setZoom(1);
+                } catch (e) {
+                  problem(String(e));
+                }
+              }}
+            />
+          </label>
+          {track && (
+            <button
+              onClick={() => {
+                route(undefined);
                 problem("");
                 setZoom(1);
-              } catch (e) {
-                problem(String(e));
-              }
-            }}
-          />
-        </label>
-        {track && (
+              }}
+            >
+              Reset
+            </button>
+          )}
+          <small>
+            {issue ||
+              (track && !mapped
+                ? "Track ends before zone"
+                : mapped
+                  ? "North up · " + Math.round(mapped.length) + " m"
+                  : "GeoJSON · south to north")}
+          </small>
+        </div>
+      )}
+      <div className="maptools">
+        {!browserDemo && (
           <button
-            onClick={() => {
-              route(undefined);
-              problem("");
-              setZoom(1);
-            }}
+            hidden={!!archiveRoute}
+            disabled={!!archiveRoute}
+            title="Load route · GeoJSON south to north"
+            aria-label="Load route"
+            onClick={() => document.getElementById(uid + "track")?.click()}
           >
-            Reset
+            <FileUp />
           </button>
         )}
-        <small>
-          {issue ||
-            (track && !mapped
-              ? "Track ends before zone"
-              : mapped
-                ? "North up · " + Math.round(mapped.length) + " m"
-                : "GeoJSON · south to north")}
-        </small>
-      </div>
-      <div className="maptools">
-        <button
-          hidden={!!archiveRoute}
-          disabled={!!archiveRoute}
-          title="Load route · GeoJSON south to north"
-          aria-label="Load route"
-          onClick={() => document.getElementById(uid + "track")?.click()}
-        >
-          <FileUp />
-        </button>
         {[
           [Plus, () => setZoom(Math.min(2.5, zoom + 0.5)), "Zoom in"],
           [Minus, () => setZoom(Math.max(1, zoom - 0.5)), "Zoom out"],

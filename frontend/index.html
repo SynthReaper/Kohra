@@ -166,7 +166,7 @@
             <h2 id="h-voice"><span lang="hi" class="hindi">आगे घना कोहरा है।</span><span class="sub">Dense fog ahead.</span></h2>
             <p>
               In this illustration Cab A is the eligible receiver. The preview counts actual playback starts on this page.
-              Open the console to test your own vehicles with the local model and SAM.
+              Try the guided replay in the console. Run Kohra locally with AWS SAM to test your own vehicles.
             </p>
             <div class="voice">
               <button class="voice-btn" type="button" data-voice>
@@ -252,7 +252,7 @@
           <details open><summary>Is this running on a real highway?</summary><p>No. The corridor, sensor and three vehicles are simulated. The road is labelled “NH‑44 simulation”; the photographs were not captured there.</p></details>
           <details><summary>Does a receipt prove the driver heard it?</summary><p>No. It confirms the browser started playback. It cannot confirm speaker volume, comprehension or what the driver did next.</p></details>
           <details><summary>How good is the classifier?</summary><p>The SigLIP checkpoint merges fog and haze, and its score is not calibrated confidence or visibility in metres. That is why a second, independent reading is required.</p></details>
-          <details><summary>Where does AWS run?</summary><p>The recorded demo uses AWS SAM local in Docker. The console identifies its active policy provider. The lightweight Docker replay uses the same Python handler directly, with an optional private AWS Lambda deployment.</p></details>
+          <details><summary>Where does AWS run?</summary><p>The GitHub Pages console simulates the replay in your browser using saved predictions. The recorded demo uses AWS SAM local in Docker. The console identifies its active policy provider. The lightweight Docker replay uses the same Python handler directly, with an optional private AWS Lambda deployment.</p></details>
           <details><summary>Will it say the road is clear?</summary><p>Never automatically. Expired or uncertain evidence is shown as Unknown.</p></details>
         </div>
       </section>

@@ -6,6 +6,12 @@ A dispatcher has three cabs near fog. Which one needs the Hindi warning, and did
 
 If GitHub shows a file page, use **Download raw file** to play the MP4. The recorded build runs the decision function through AWS SAM locally. The scenery, road, sensor values and fleet form a controlled simulation. The weather model processes recorded images. No road deployment or driver response was measured.
 
+## Try the replay in your browser
+
+Open [Kohra Dispatch](https://synthreaper.github.io/Kohra/console/) and select **Start replay** with sound enabled. Watch the visibility change from 800 m to 100 m. Only Cab A should play the Hindi warning. Select **Demo decision** to compare 200 m and 201 m. Wait for **Unknown**, then select **Restore feed**. The counts should stay at 1, 0, 0. Open **Event log** or download the audit to inspect playback.
+
+This browser simulation uses saved predictions and synthetic positions. The exported audit identifies the browser as the execution source. For actual Lambda decisions, local inference, uploads and sensor inputs, [run the full SAM setup](README.md#full-local-setup-with-aws-sam).
+
 ## Try a sample without preparing any data
 
 After [full local setup](README.md#full-local-setup-with-aws-sam), open [Dispatch](http://127.0.0.1:8765/console/), enable audio and choose **Sensor inputs → Video + CSV**. The [sample folder](samples/) is included in the checkout. No FFmpeg step is required.

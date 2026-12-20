@@ -58,8 +58,13 @@ export function valid(s: Snapshot, age: number) {
     age < 2000
   );
 }
+export const browserDemo = import.meta.env.MODE === "pages";
 const session = crypto.randomUUID();
 export async function api<T>(path: string, body?: unknown): Promise<T> {
+  if (browserDemo) {
+    const { demoRequest } = await import("./demo");
+    return (await demoRequest(path, body)) as T;
+  }
   const res = await fetch("/api/" + path, {
     method: body ? "POST" : "GET",
     headers: { "Content-Type": "application/json", "x-session": session },

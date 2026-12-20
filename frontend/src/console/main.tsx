@@ -41,6 +41,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import {
+  browserDemo,
   Player,
   health,
   preview,
@@ -157,7 +158,7 @@ function App() {
           policy("offline");
         });
     void check();
-    const timer = setInterval(check, 3500);
+    const timer = browserDemo ? undefined : setInterval(check, 3500);
     return () => {
       clearInterval(timer);
       clearInterval(id);
@@ -183,8 +184,9 @@ function App() {
   const status = stale ? "UNKNOWN" : (s?.status ?? "READY");
 
   const active = !!s && !p.stopped && !complete;
-  const policyLabel =
-    execution === "embedded"
+  const policyLabel = browserDemo
+    ? "Demo decision"
+    : execution === "embedded"
       ? "Embedded policy"
       : execution === "lambda"
         ? "AWS Lambda"
@@ -501,17 +503,21 @@ function App() {
               />
             </svg>
           </a>
-          <button
-            className="upload"
-            onClick={() => {
-              videoTab(false);
-              show("Evidence inputs");
-            }}
-            disabled={!base || busy || sam !== "ready" || model === "disabled"}
-          >
-            <ScanLine />
-            {model === "disabled" ? "Saved replay only" : "Sensor inputs"}
-          </button>
+          {!browserDemo && (
+            <button
+              className="upload"
+              onClick={() => {
+                videoTab(false);
+                show("Evidence inputs");
+              }}
+              disabled={
+                !base || busy || sam !== "ready" || model === "disabled"
+              }
+            >
+              <ScanLine />
+              {model === "disabled" ? "Saved replay only" : "Sensor inputs"}
+            </button>
+          )}
           <button
             title="Replay settings"
             aria-label="Replay settings"
@@ -578,7 +584,29 @@ function App() {
             </button>
           </div>
         </div>
-        {sam === "offline" && BASE !== "/" && (
+        {browserDemo && (
+          <aside className="browser-demo">
+            <div>
+              <strong>Browser demo</strong>
+              <span>
+                {s?.feed === false && stale && !complete
+                  ? "Evidence expired. Restore the feed to check for repeats."
+                  : "Saved predictions · No live AWS calls"}
+              </span>
+            </div>
+            <div>
+              <span>For uploads, sensors and local inference</span>
+              <a
+                href="https://github.com/SynthReaper/Kohra#full-local-setup-with-aws-sam"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Run locally with AWS SAM
+              </a>
+            </div>
+          </aside>
+        )}
+        {!browserDemo && sam === "offline" && BASE !== "/" && (
           <div role="alert">
             <span>
               Static preview. Live replay needs the Kohra server.{" "}
@@ -793,7 +821,11 @@ function App() {
                 <div>
                   <span>
                     <Radio />
-                    {s?.feed === false ? "Evidence offline" : "Evidence age"}
+                    {s?.feed === false
+                      ? browserDemo
+                        ? "Feed paused"
+                        : "Evidence offline"
+                      : "Evidence age"}
                   </span>
                   <b>
                     {!s

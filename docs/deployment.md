@@ -6,7 +6,9 @@
 | [Docker replay](../JUDGING.md#try-the-decision-in-a-minute-after-setup) | Embedded handler | Saved predictions | Quick evaluation on a laptop or private cloud host |
 | [Standalone AWS package](hosted.md) | API Gateway, Lambda and DynamoDB | Saved predictions | Optional synthetic replay with no uploads or live sensors |
 | Docker with private Lambda | AWS SDK direct invocation | Saved predictions | Cloud integration |
-| GitHub Pages | No API | Static story and preview | Read-only introduction |
+| [GitHub Pages](https://synthreaper.github.io/Kohra/console/) | In-browser simulation | Saved predictions | Interactive guided demo without an API |
+
+The Pages workflow builds with Vite mode `pages` and runs a Chrome replay test under the project URL prefix before publishing. The demo keeps its run in the current tab. Reloading resets it. Export an audit before reloading to keep a copy. The browser simulation makes no Lambda calls and accepts no uploads or sensor inputs. Normal builds always use the configured API, even when it is unavailable.
 
 ## Standalone AWS package
 

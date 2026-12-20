@@ -1,10 +1,10 @@
 name: Deploy site to GitHub Pages
 # Publishes the story (/) and the dispatcher console (/console/) as a static site.
-# The console needs the local FastAPI + SAM stack for live replays; on Pages it explains where to run the live replay.
+# Only this build uses the browser simulator. All other builds use the API.
 on:
   push:
     branches: [main]
-    paths: ["frontend/**", ".github/workflows/pages.yml"]
+    paths: ["frontend/**", "tests/pages.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,7 +32,14 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       # Project pages live under /<repo>/, so every asset URL needs that prefix.
-      - run: npx vite build --base=/${{ github.event.repository.name }}/
+      - run: npx vite build --mode pages --base=/${{ github.event.repository.name }}/ --outDir ../.local/site/${{ github.event.repository.name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install playwright==1.66.0
+      - name: Verify the browser demo without an API before publishing
+        working-directory: .
+        run: python tests/pages.py .local/site/${{ github.event.repository.name }}
       - name: Check whether Pages is enabled
         id: site
         env:
@@ -52,7 +59,7 @@ jobs:
         if: steps.site.outputs.enabled == 'true'
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: frontend/dist
+          path: .local/site/${{ github.event.repository.name }}
   deploy:
     needs: build
     if: needs.build.outputs.pages_enabled == 'true'

@@ -1334,3 +1334,30 @@ main > .report {
   padding: 10px;
   border-radius: var(--r-s);
 }
+
+.browser-demo {
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: var(--r-l);
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.browser-demo div {
+  display: flex;
+  gap: 4px 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.browser-demo strong, .browser-demo a {
+  color: var(--blue);
+  font-weight: 700;
+}
+.browser-demo a { text-decoration: underline; text-underline-offset: 3px; }

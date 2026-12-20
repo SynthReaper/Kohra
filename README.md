@@ -15,7 +15,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-r187-0c1a34?logo=threedotjs&logoColor=white)](frontend/src/story/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2984d6)](LICENSE)
 
-[**Judge guide**](JUDGING.md) · [Test samples](samples/) · [Demo video · 3:36](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md) · [Contributors](#contributors)
+[**Try the browser demo**](https://synthreaper.github.io/Kohra/console/) · [Judge guide](JUDGING.md) · [Test samples](samples/) · [Demo video · 3:36](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md) · [Contributors](#contributors)
 
 <img src="docs/images/demo-story.gif" alt="Scrolling the Kohra story: a WebGL drive into a fog bank on NH-44, past the camera and sensor, to the Lambda decision" width="100%">
 
@@ -45,7 +45,7 @@ Kohra combines an image classification with a separate visibility reading. AWS L
 | Test your own decision | [Ready-to-use videos, CSVs, routes and photos](samples/) with expected results. Use the full local setup. |
 | Inspect the optional AWS package | [Build and test the serverless replay](docs/deployment.md#standalone-aws-package) with API Gateway, Lambda and DynamoDB Local |
 | Host a private cloud demo | [Docker and AWS Lambda deployment](docs/deployment.md) with direct IAM invocation |
-| Explore the static site | [GitHub Pages](https://synthreaper.github.io/Kohra/) serves the story and console preview. Live replay requires the API. |
+| Try the demo without installing anything | Open the [story](https://synthreaper.github.io/Kohra/) or [browser replay](https://synthreaper.github.io/Kohra/console/) and select **Start replay**. Pages simulates decisions with saved predictions. Use [local SAM](#full-local-setup-with-aws-sam) for Lambda, inference, uploads and sensors. |
 
 ## Screens
 
