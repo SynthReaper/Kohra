@@ -83,8 +83,8 @@ export async function capture(signal: AbortSignal) {
       try {
         const decoder = new TextDecoder();
         let buffer = "";
-        // The port may open mid-message: discard text before the first newline.
-        let synced = false;
+        // The port may open mid-message. A cut-off first line fails to parse
+        // and is skipped like any other malformed or stale line.
         while (true) {
           signal.throwIfAborted();
           const chunk = await reader.read();
@@ -97,10 +97,6 @@ export async function capture(signal: AbortSignal) {
             const end = buffer.indexOf("\n");
             const line = buffer.slice(0, end).trim();
             buffer = buffer.slice(end + 1);
-            if (!synced) {
-              synced = true;
-              continue;
-            }
             try {
               if (line) reading = parseReading(line, Date.now());
             } catch {
