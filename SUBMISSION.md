@@ -4,7 +4,7 @@ Two trucks are equally close to fog. Only one is driving toward it. A dispatcher
 
 Kohra replays a short NH-44 scenario using recorded road images, simulated positions and independently scripted visibility readings. A local weather classifier identifies possible fog or haze. A matching visibility reading lets the dispatcher distinguish supporting evidence from a conflicting signal.
 
-A Python Lambda, invoked through AWS SAM on one laptop, evaluates the paired observations and each cab’s route. Cab A hears “Aage ghana kohra hai.” Cab B is moving away. Cab C has passed the zone. The dispatcher sees each reason and a separate browser receipt. A duplicate cannot repeat the audio. Stopping the feed changes the status to Unknown after six seconds.
+A Python Lambda, invoked through AWS SAM on one laptop, evaluates the paired observations and each cab’s route. Cab A’s browser plays “Aage ghana kohra hai.” Cab B is moving away. Cab C has passed the zone. The dispatcher sees each reason and a separate browser receipt. A duplicate cannot repeat the audio. Stopping the feed changes the status to Unknown after six seconds.
 
 [NHAI has already announced mobile warnings](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2197466&lang=2&reg=48). Kohra focuses on a dispatcher's ability to inspect a decision for a particular cab and distinguish an authorization from an actual playback event.
 
@@ -12,7 +12,7 @@ The React dashboard, FastAPI replay coordinator, SQLite log, local model and SAM
 
 [Watch the demo](evidence/Kohra.mp4) · [Judge guide](JUDGING.md) · [Ready-to-use test samples](samples/) · [SAM decision logs](evidence/guided-sam.json) · [Matching browser receipt](evidence/guided-audit.json) · [Southbound audit](evidence/south-audit.json)
 
-The submitted measurements use SAM local. The repository also includes a [Docker replay and an optional private Lambda configuration](docs/deployment.md). The cloud configuration has been exercised against the SAM Lambda emulator. No hosted performance results are claimed.
+The submitted measurements use SAM local. The repository also includes a [Docker replay and an optional private Lambda configuration](docs/deployment.md). The cloud configuration has been exercised against the SAM Lambda emulator. The separate [standalone AWS package](docs/deployment.md#standalone-aws-package) supports only the synthetic replay. The submission uses no live AWS deployment and reports no hosted performance figures.
 
 ## Changing the result
 

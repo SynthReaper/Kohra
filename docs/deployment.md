@@ -2,8 +2,9 @@
 
 | Path | Policy | Vision | Intended audience |
 | --- | --- | --- | --- |
-| [Full Windows setup](../README.md#quick-start) | SAM local on loopback | Local model or saved predictions | Recorded demo, uploads, CSV, sensor experiments |
+| [Full Windows setup](../README.md#full-local-setup-with-aws-sam) | SAM local on loopback | Local model or saved predictions | Recorded demo, uploads, CSV, sensor experiments |
 | [Docker replay](../JUDGING.md#try-the-decision-in-a-minute-after-setup) | Embedded handler | Saved predictions | Quick evaluation on a laptop or private cloud host |
+| [Standalone AWS package](hosted.md) | API Gateway, Lambda and DynamoDB | Saved predictions | Optional synthetic replay with no uploads or live sensors |
 | Docker with private Lambda | AWS SDK direct invocation | Saved predictions | Cloud integration |
 | GitHub Pages | No API | Static story and preview | Read-only introduction |
 

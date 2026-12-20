@@ -35,6 +35,6 @@ Below the scroll track: architecture (where AWS SAM + Lambda sit), measured resu
 
 ## Production notes
 
-- The saved frame-sequence workflow (Google Flow / Veo) was not used: those services are not connected in this environment, and a real-time Three.js scene was requested. All 3D is procedural; no generated imagery.
+- The [Three.js scene](../frontend/src/story/) renders the road, vehicles and fog procedurally in the browser.
 - Imagery used: `frontend/public/delhi.jpg` (PIB, GODL‑India) as the classifier's input frame, labelled as a recorded still. Audio: `frontend/public/kohra.mp3` (female voice, supplied by the team).
 - Numbers on the page come from `README.md` / `evidence/trials.json` and keep their stated workload and limits.

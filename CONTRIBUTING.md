@@ -19,7 +19,7 @@ Thanks for helping. Kohra is a two-person hackathon project, so changes are smal
 
 On Windows, follow the [quick start](README.md#quick-start): `./setup.ps1`, then `./run.ps1`.
 
-On macOS or Linux, use the equivalent commands:
+On macOS or Linux, use the [Docker replay](README.md#docker-replay) to try the bundled scenario. For frontend and API development, these commands start only the web app and coordinator. They skip SAM and model downloads. Use the [full Windows setup](README.md#full-local-setup-with-aws-sam) to reproduce the recorded walkthrough.
 
 ```bash
 uv venv .venv --python 3.12
@@ -35,7 +35,7 @@ For frontend work with hot reload, run `npm --prefix frontend run dev` while the
 
 ## Before you open a pull request
 
-Run the same checks as CI:
+Run these core checks from the repository root. On Windows, use `.venv/Scripts/python` in place of `.venv/bin/python`.
 
 ```bash
 .venv/bin/python -m pytest -q
@@ -45,18 +45,20 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-If you change an API model in `backend/replay/`, regenerate the contract and the TypeScript types together:
+The [CI workflow](.github/workflows/ci.yml) also checks generated TypeScript types, builds the standalone AWS package and runs Chrome against the Docker replay. The [deployment guide](docs/deployment.md#standalone-aws-package) covers local package testing.
+
+If you change an API model in `backend/replay/`, regenerate the contract and TypeScript types together.
 
 ```bash
 .venv/bin/python backend/tools/schema.py
-cd frontend && npx openapi-typescript ../contracts/openapi.json -o src/console/schema.ts
+(cd frontend && npx --no-install openapi-typescript ../contracts/openapi.json -o src/console/schema.ts)
 ```
 
 For console changes, also run `tests/browser.py` and `tests/inspection.py` against the running stack. For story changes, check desktop (1440 px) and phone (375 px) widths, and reduced motion.
 
 ## Pull request guidelines
 
-- Use a short feature branch off `develop-synth`. Keep one change per pull request.
+- Use a short-lived feature branch based on `main` and open the pull request against `main`. Keep one change per pull request.
 - Fill in the [pull request template](.github/pull_request_template.md): outcome, evidence and remaining risks.
 - Keep the project honest. Do not claim crash prevention, real GPS, live cameras or validation on public roads. The README describes the prototype scope.
 - New images, audio or fonts need a source and reuse terms in [`frontend/public/credits.txt`](frontend/public/credits.txt). Do not add private photos, telemetry, credentials or logs.

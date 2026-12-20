@@ -6,7 +6,7 @@ Kohra is a hackathon prototype built for AWS Winter Hacks. It runs on one machin
 
 | Branch | Status |
 | --- | --- |
-| `develop-synth` | Receives fixes |
+| `main` | Receives fixes |
 | Anything else | Not supported |
 
 ## Reporting a vulnerability
@@ -24,13 +24,13 @@ We aim to acknowledge reports within 3 days and to share a fix or mitigation pla
 The design depends on these assumptions. Breaking any of them is outside the supported setup:
 
 - **Loopback only.** `run.ps1` binds the coordinator to `127.0.0.1:8765` and SAM local to port `3011`. The API has **no authentication**. Do not expose either port to a network or the internet.
-- **Cloud isolation.** Local modes require no AWS keys. The [optional private cloud demo](docs/deployment.md) uses a workload role for a single Lambda ARN. Keep Docker on host loopback behind an authenticated tunnel. Never commit credentials or bake them into images.
+- **Cloud isolation.** Local modes require no AWS keys. The [optional private cloud demo](docs/deployment.md) uses a workload role for a single Lambda ARN. Keep Docker on host loopback behind an authenticated tunnel. The separate [standalone SAM package](docs/hosted.md) exposes only the synthetic replay if deployed. It excludes uploads and sensor inputs. Never commit credentials or bake them into images.
 - **Test data only.** The upload and stream endpoints accept authorized test inputs. Use pseudonymous vehicle IDs. Do not send real fleet positions or identifiable images.
 
 ## Built-in safeguards
 
 - Request bodies are capped at about 6.5 MB, and images at 6,000,000 base64 characters. Larger bodies are rejected with `413`.
-- A single batch accepts at most 500 vehicles. Request and command IDs are limited to 64 characters.
+- A single batch accepts at most 500 vehicles. Run-start request IDs and control command IDs allow up to 64 characters. Input request IDs and observation source IDs allow up to 32 letters, digits, underscores or hyphens. See the [API contract](contracts/openapi.json).
 - The coordinator allows at most 32 sessions and 8 concurrent jobs, which limits resource exhaustion.
 - Validation errors return a short message (`422`) without stack traces.
 - `setup.ps1` downloads the vision model at a pinned revision and checks each file's SHA-256 hash before use.

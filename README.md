@@ -15,7 +15,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-r187-0c1a34?logo=threedotjs&logoColor=white)](frontend/src/story/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2984d6)](LICENSE)
 
-[**Judge guide**](JUDGING.md) · [Test samples](samples/) · [Demo video · 2:33](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md)
+[**Judge guide**](JUDGING.md) · [Test samples](samples/) · [Demo video · 2:33](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md) · [Contributors](#contributors)
 
 <img src="docs/images/demo-story.gif" alt="Scrolling the Kohra story: a WebGL drive into a fog bank on NH-44, past the camera and sensor, to the Lambda decision" width="100%">
 
@@ -93,6 +93,12 @@ git clone https://github.com/SynthReaper/Kohra.git
 cd Kohra
 ```
 
+### Docker replay
+
+For the bundled replay with saved predictions and the embedded policy, follow the [Docker quick start](JUDGING.md#try-the-decision-in-a-minute-after-setup). For custom inputs, model inference and Lambda traces, continue below.
+
+### Full local setup with AWS SAM
+
 On Windows, use **PowerShell 7**, **uv**, **Python 3.12**, **Node.js 24** with npm and **Docker Desktop** with Linux containers. Start Docker before setup. The browser tests use Chrome.
 
 ```powershell
@@ -111,6 +117,8 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 5. In settings, end the replay and select **Saved predictions** and **Simulate blocked audio**. Verify that an authorized warning can have zero plays.
 
 ### Test your own recording
+
+**Try a sample first.** With the full local setup, enable audio and leave the guided replay stopped. Under **Sensor inputs → Video + CSV**, load [quick.mp4](samples/video/quick.mp4) and [quick.csv](samples/video/quick.csv). Set the zone to **1000–1300 m**, choose **North**, monitor **Ash** and select **Analyze recording**. Expect a conflict at 201 m, one authorization at 200 m and no repeat at 130 m. See the [sample guide](samples/) for alternative routes and expected results.
 
 If you have footage without matched telemetry, use [Review video only](docs/camera-review.md). It leaves visibility and fleet status unknown and disables dispatch. Existing installations should rerun `./setup.ps1` for the new local scene model.
 
@@ -168,6 +176,8 @@ The oldest observation sets the six-second deadline. Repeated captures cannot ex
 
 [Browser trial data](evidence/trials.json) · [Earlier baseline](evidence/baseline.json) · [Policy measurements](evidence/policy.json) · [500-vehicle request](evidence/stack.json)
 
+### Measurement boundaries
+
 - **Playback latency** runs from release of the qualifying input to the browser’s first playback event. These warm runs used Chrome, Windows 11, a Ryzen 9 9955HX, CPU inference and local SAM.
 - **Estimated lead time** uses remaining route distance divided by approach speed. It assumes constant motion.
 - **Batch processing** took 1,723 ms for one 500-vehicle request through the local stack. Lambda authorized 167 vehicles. This check measured the decision snapshot and a single claim. It did not exercise 500 playback devices.
@@ -213,9 +223,11 @@ backend/
   vision/            local SigLIP adapter and prediction manifest loader
   infra/             AWS SAM template
   scenarios/         NH-44 scenario and saved predictions
-  tools/             OpenAPI export and check
+  hosted/            Synthetic replay for the optional AWS package
+  tools/             OpenAPI export, schema checks and AWS packaging
   requirements.lock  pinned Python dependencies
 contracts/           OpenAPI contract shared by both sides
+samples/             Importable videos, CSVs, routes, photos and expected outcomes
 tests/               pytest suites, browser and load checks
 evidence/            measured results, screenshots and the demo video
 docs/                architecture, API guide, team workflow, story notes
@@ -223,24 +235,38 @@ docs/                architecture, API guide, team workflow, story notes
 
 ## Contributors
 
-<div align="center">
+<table>
+  <tr>
+    <td align="center" width="460" valign="top">
+      <p><br><a href="https://github.com/SynthReaper"><img src="https://github.com/SynthReaper.png?size=460" width="128" alt="Aditya Goyal"></a></p>
+      <strong>Aditya Goyal</strong>
+      <br><a href="https://github.com/SynthReaper">@SynthReaper</a>
+    </td>
+    <td align="center" width="460" valign="top">
+      <p><br><a href="https://github.com/JayDev-27"><img src="https://github.com/JayDev-27.png?size=460" width="128" alt="Jatin Pandey"></a></p>
+      <strong>Jatin Pandey</strong>
+      <br><a href="https://github.com/JayDev-27">@JayDev-27</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <strong>Backend &amp; vision</strong><br>
+      <a href="backend/infra/">AWS SAM</a> · <a href="backend/policy/">Policy</a> · <a href="backend/vision/">Vision</a>
+    </td>
+    <td align="center" valign="top">
+      <strong>Frontend &amp; design</strong><br>
+      <a href="frontend/src/story/">Story</a> · <a href="frontend/src/console/">Console</a> · <a href="evidence/Kohra.mp4">Video</a>
+    </td>
+  </tr>
+</table>
 
-<a href="https://github.com/SynthReaper/Kohra/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=SynthReaper/Kohra" alt="Kohra contributors">
-</a>
+The review plan assigns frontend changes to Aditya and backend changes to Jatin. See the [full contributor history](https://github.com/SynthReaper/Kohra/graphs/contributors).
 
-</div>
-
-| Contributor | Ownership | Cross-review |
-| --- | --- | --- |
-| [Aditya Goyal · @SynthReaper](https://github.com/SynthReaper) | Backend, AWS SAM and vision integration | Frontend |
-| [Jatin Pandey · @JayDev-27](https://github.com/JayDev-27) | Frontend, interaction design and video | Backend |
-
-Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md). New contributors appear here automatically.
+**Want to contribute?** Start from `main`, follow the [contribution guide](CONTRIBUTING.md) and include a test or screenshot with your pull request.
 
 [Team workflow](docs/team.md) · [Recording guide](docs/video.md) · [Image, model and audio credits](frontend/public/credits.txt)
 
-[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [MIT License](LICENSE)
+[Security policy](SECURITY.md) · [MIT License](LICENSE)
 
 Code is released under the MIT License. Photographs, audio and fonts keep the licences listed in the credits file.
 

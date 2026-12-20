@@ -8,7 +8,7 @@ If GitHub shows a file page, use **Download raw file** to play the MP4. The reco
 
 ## Try a sample without preparing any data
 
-After [full local setup](README.md#quick-start), open [Dispatch](http://127.0.0.1:8765/console/), enable audio and choose **Sensor inputs → Video + CSV**. The [sample folder](samples/) is included in the checkout. No FFmpeg step is required.
+After [full local setup](README.md#full-local-setup-with-aws-sam), open [Dispatch](http://127.0.0.1:8765/console/), enable audio and choose **Sensor inputs → Video + CSV**. The [sample folder](samples/) is included in the checkout. No FFmpeg step is required.
 
 1. Load [quick.mp4](samples/video/quick.mp4) and [quick.csv](samples/video/quick.csv). Set the zone to **1000–1300 m**, select **North**, monitor **Ash** and choose **Analyze recording**.
 2. The same image is paired with 201 m, 200 m and 130 m readings. Expect silence, one authorization for Ash, then suppression of a repeat. Check the receipt separately.
@@ -45,7 +45,7 @@ docker build -t kohra-demo .
 docker run --rm -p 127.0.0.1:8765:8765 kohra-demo
 ```
 
-Open [Dispatch](http://127.0.0.1:8765/console/) in Chrome and choose **Start replay**. This shortcut uses saved, hash-checked predictions and the embedded Python handler. For the AWS demonstration with live inference and custom inputs, use the [full Windows setup](README.md#quick-start).
+Open [Dispatch](http://127.0.0.1:8765/console/) in Chrome, select **Enable audio**, then choose **Start replay**. This shortcut uses saved, hash-checked predictions and the embedded Python handler. For the AWS demonstration with live inference and custom inputs, use the [full Windows setup](README.md#full-local-setup-with-aws-sam).
 
 1. The first reading conflicts with the photograph. Expect silence.
 2. At 100 m visibility, A approaches, B moves the other way and C has passed. Expect one playback start in A if audio is allowed. Open the policy details to inspect all three reasons and the 200 m comparison. Use **Export audit JSON** to check the receipts.
