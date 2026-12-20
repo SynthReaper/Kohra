@@ -6,15 +6,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from replay.archive import Archive, verify
 from replay.engine import Run, database
-from replay.inputs import Input, Observation
+from replay.inputs import Input, Observation, Preflight
 from replay.station import reports
+from replay.transport import POLICY, invoke
 from vision.model import predict, uploaded
 from vision.scene import load_scene
 
@@ -27,6 +28,7 @@ starts = {}
 MAX_SESSIONS = 32
 MAX_JOBS = 8
 tasks = set()
+DEMO = os.getenv("KOHRA_DEMO") == "1"
 vision = "warming"
 policy_status = "warming"
 
@@ -52,22 +54,22 @@ async def probe():
     global policy_status
     while True:
         try:
-            async with httpx.AsyncClient(timeout=25, trust_env=False) as client:
-                resp = await client.post(
-                    "http://127.0.0.1:3011/evaluate", json={"probe": "kohra-ready"}
-                )
-                if resp.json() == {"ready": True}:
-                    policy_status = "ready"
-                    return
-        except (ValueError, httpx.HTTPError):
-            pass
+            if await invoke({"probe": "kohra-ready"}) == {"ready": True}:
+                policy_status = "ready"
+                return
+        except Exception as exc:
+            print("Policy unavailable", type(exc).__name__)
         policy_status = "offline"
         await asyncio.sleep(4)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    background(warm())
+    global vision
+    if DEMO:
+        vision = "disabled"
+    else:
+        background(warm())
     background(probe())
     yield
 
@@ -96,6 +98,10 @@ class Receipt(BaseModel):
 
 @app.middleware("http")
 async def limit(request: Request, call_next):
+    if DEMO and request.url.path.rstrip("/") in {
+        "/api/station", "/api/inputs", "/api/vision/review", "/api/recordings/check"
+    }:
+        return JSONResponse({"detail": "Saved replay only"}, status_code=403)
     if request.method == "POST":
         size = request.headers.get("content-length", "")
         if not size.isdecimal() or len(size) > 8 or int(size) > 6500000:
@@ -104,7 +110,10 @@ async def limit(request: Request, call_next):
             )
         if not 1 <= len(request.headers.get("x-session", "")) <= 100:
             return JSONResponse({"detail": "Session required"}, status_code=400)
-    return await call_next(request)
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 @app.exception_handler(RequestValidationError)
@@ -149,6 +158,7 @@ def release(r):
 async def health():
     return {
         "consoleVersion": 2,
+        "execution": POLICY,
         "vision": vision,
         "policy": policy_status,
         "activeJobs": len(tasks),
@@ -196,7 +206,7 @@ async def preview():
 
 def previous(session, request_id):
     if policy_status != "ready":
-        raise HTTPException(503, "Waiting for local SAM")
+        raise HTTPException(503, "Waiting for policy service")
     if request_id in starts.get(session, {}):
         return owner(session, starts[session][request_id]).snapshot()
     reserve(session)
@@ -230,6 +240,19 @@ def accept(r, obs):
         raise HTTPException(422, str(exc)) from exc
 
 
+@app.get("/api/recordings/format")
+async def recording_format():
+    return Archive.model_json_schema()
+
+
+@app.post("/api/recordings/check")
+def check_recording(data: Preflight):
+    try:
+        return verify(data.submission, data.zone)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.post("/api/inputs")
 async def inputs(data: Input, x_session: str = Header()):
     prior = previous(x_session, data.requestId)
@@ -252,6 +275,9 @@ async def inputs(data: Input, x_session: str = Header()):
         r.station = station.model_dump()
         r.log(f"Simulation with VIDP report · {station.raw}")
     r.monitor, r.zone = data.monitor, data.zone.model_dump()
+    if data.submission:
+        checked = check_recording(Preflight(submission=data.submission, zone=data.zone))
+        r.bind_archive(data.submission, checked)
     blob = accept(r, data.observation)
     install(x_session, data.requestId, r)
     dispatch(r, blob)
@@ -287,10 +313,14 @@ async def audit(rid: str, x_session: str = Header()):
         )
     return {
         "run": rid,
+        "execution": POLICY,
         "mode": r.mode,
         "scene": r.scene,
         "snapshot": r.snapshot(),
         "recentSamples": result,
+        "matchMode": r.match_mode,
+        "sourceArchive": r.archive,
+        "matchedPoints": r.checked,
         "events": [
             dict(row)
             for row in db.execute(

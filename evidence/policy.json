@@ -5,26 +5,26 @@
     {
       "vehicles": 3,
       "batches": 1000,
-      "medianMs": 0.0068,
-      "p95Ms": 0.0098
+      "medianMs": 0.0087,
+      "p95Ms": 0.0093
     },
     {
       "vehicles": 50,
       "batches": 1000,
-      "medianMs": 0.0673,
-      "p95Ms": 0.0864
+      "medianMs": 0.07305,
+      "p95Ms": 0.085
     },
     {
       "vehicles": 250,
       "batches": 1000,
-      "medianMs": 0.36515,
-      "p95Ms": 0.6581
+      "medianMs": 0.25675000000000003,
+      "p95Ms": 0.4107
     },
     {
       "vehicles": 500,
       "batches": 1000,
-      "medianMs": 0.37839999999999996,
-      "p95Ms": 0.8807
+      "medianMs": 0.39765,
+      "p95Ms": 0.8339
     }
   ]
 }

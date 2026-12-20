@@ -112,7 +112,7 @@ export function History({
                   .length ?? 0),
               0,
             )}{" "}
-            warnings
+            authorizations
           </span>
         </div>
       )}

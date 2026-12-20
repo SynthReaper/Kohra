@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { fleetAt, header, parseTrace } from "./recording";
+import { fleetAt, header, parseTrace, pastTrack } from "./recording";
 import { readRoute } from "./route";
 const row = "0,300,X,N,10,15";
 const parse = (rows: string) => parseTrace(header + "\n" + rows, 65, "test");
@@ -58,6 +58,9 @@ it("interpolates by ID on the video clock without rewriting the measurements", (
   expect(fleetAt(a, 1250)[0].speedMps).toBe(12);
   expect(fleetAt(a, 2500)).toBe(a[1].vehicles);
   expect(fleetAt(a, 59000)).toEqual(a[1].vehicles);
+  expect(pastTrack(a, a[1].offsetMs)).toBe(false);
+  expect(pastTrack(a, a[1].offsetMs + 1)).toBe(true);
+  expect(pastTrack([], 0)).toBe(true);
   expect(a[0].vehicles[0].m).toBe(100);
 });
 it("does not invent a car before its first sample, across a reversal or after removal", () => {
@@ -68,3 +71,13 @@ it("does not invent a car before its first sample, across a reversal or after re
   expect(fleetAt(a, 3000)).toEqual(a[0].vehicles);
   expect(fleetAt(a, 5000).map((v) => v.id)).toEqual(["A", "C"]);
 });
+
+it.each(["N,60", "S,140"])(
+  "rejects contradictory travel %s before playing any frame",
+  (pair) => {
+    const direction = pair[0];
+    expect(() =>
+      parse(`0,100,X,${direction},100,10\n4,100,X,${pair},10`),
+    ).toThrow(/contradicts/);
+  },
+);

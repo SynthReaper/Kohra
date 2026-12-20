@@ -109,6 +109,24 @@ it("leaves room for a wrapped route panel and all five recorded labels", () => {
   }
 });
 
+it("does not displace a passing car when only the rectangular screen bounds intersect", () => {
+  const a = { ...pin, x: 300, y: 200, carScale: 0.85, angle: -30 };
+  const b = {
+    ...a,
+    x: 311,
+    y: 200 + 11 * Math.sqrt(3),
+    angle: 150,
+    south: true,
+    id: "B",
+  };
+  for (const selected of ["A", "B"]) {
+    const { markers } = placeMarkers([a, b], selected, 940, 400);
+    expect(markers).toHaveLength(2);
+    for (const m of markers)
+      expect([m.x, m.y]).toEqual([m.anchor.x, m.anchor.y]);
+  }
+});
+
 it("keeps passing cars in opposite lanes on a diagonal bend", () => {
   const a = { ...pin, x: 300, y: 200, carScale: 0.5, angle: -45 };
   const b = { ...a, x: 318.4, y: 218.4, angle: 135, south: true, id: "B" };

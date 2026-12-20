@@ -72,12 +72,12 @@ async def reports() -> list[Report]:
             if fresh:
                 _cache = fresh
             else:
-                # Keep the last good reports (still inside the 6-hour window) so
-                # a NOAA hiccup does not reject a report the user already chose.
-                cutoff = (time.time() - 21600) * 1000
-                _cache = [r for r in _cache if r.observedAt > cutoff]
                 _retry = time.monotonic() + 10
+        # A report can age out between refreshes, including during an outage.
+        now_ms = time.time() * 1000
+        _cache = [r for r in _cache if 0 <= now_ms - r.observedAt < 21_600_000]
         if not _cache:
+            _retry = min(_retry, time.monotonic() + 10)
             raise HTTPException(
                 503,
                 "No recent VIDP reports available. Retry in 10 seconds or choose manual simulation.",

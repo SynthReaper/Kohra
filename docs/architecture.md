@@ -26,7 +26,9 @@ flowchart LR
 
 **Commit.** The coordinator uses a monotonic deadline and rejects superseded responses. It executes model and SAM work outside the database transaction. Before issuing, it checks the latest positions again. Decisions and pending warnings commit together. The browser polls for a newer snapshot and independently ages it between successful polls.
 
-**Delivery.** A database uniqueness constraint limits each run and vehicle to one warning. The default incident has a single monitored cab. A claim can succeed once. A second claim returns 409. Playback starts, failures and completions are separate events. A lost claim response can prevent delivery. An absent playback receipt remains unconfirmed. No receipt proves that a person heard the message.
+**Deployment.** The diagram describes the full SAM walkthrough. The [Docker profile](deployment.md) uses saved predictions and calls the same handler in process or through an IAM-authenticated Lambda invocation. The selected provider is recorded in the audit.
+
+**Delivery.** A database uniqueness constraint permits one warning row per run and vehicle. A newer eligible sample may replace an unclaimed authorization for the monitored cab with a new key. Earlier decisions remain in the sample history. A claimed key can never be replaced. The default incident has a single monitored cab. A claim can succeed once. A second claim returns 409. Playback starts, failures and completions are separate events. A lost claim response can prevent delivery. An absent playback receipt remains unconfirmed. No receipt proves that a person heard the message.
 
 ## Test evidence
 

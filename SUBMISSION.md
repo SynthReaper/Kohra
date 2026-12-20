@@ -10,6 +10,10 @@ A Python Lambda, invoked through AWS SAM on one laptop, evaluates the paired obs
 
 The React dashboard, FastAPI replay coordinator, SQLite log, local model and SAM endpoint run on one machine. The scenario is simulated. A browser receipt cannot prove that a driver heard the message. Model results on these stills are not a field evaluation.
 
+[Watch the demo](evidence/Kohra.mp4) · [Judge guide](JUDGING.md) · [Ready-to-use test samples](samples/) · [SAM decision logs](evidence/guided-sam.json) · [Matching browser receipt](evidence/guided-audit.json) · [Southbound audit](evidence/south-audit.json)
+
+The submitted measurements use SAM local. The repository also includes a [Docker replay and an optional private Lambda configuration](docs/deployment.md). The cloud configuration has been exercised against the SAM Lambda emulator. No hosted performance results are claimed.
+
 ## Changing the result
 
 The input form accepts a photo and independent visibility reading, editable road bounds, direction and vehicle positions. For a second browser test we switched to the southbound carriageway, changed the affected stretch and monitored HR27. Only HR27 played audio. The local API also supports timestamped batches, rejects stale inputs, and exports an audit without the source image.

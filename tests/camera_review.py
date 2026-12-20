@@ -1,6 +1,7 @@
 """Run against the local console with a real, locally permitted video and no telemetry."""
 
 import argparse
+import os
 import json
 from pathlib import Path
 
@@ -17,7 +18,7 @@ def review(clip, width):
         page.on(
             "request", lambda r: posts.append(r.url) if r.method == "POST" else None
         )
-        page.goto("http://127.0.0.1:8765/console/")
+        page.goto(os.getenv("KOHRA_URL", "http://127.0.0.1:8765") + "/console/")
         page.get_by_text("Sensor inputs").click()
         page.get_by_text("Video + CSV").click()
         page.get_by_label("Road video").set_input_files(clip)

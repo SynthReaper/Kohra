@@ -1,6 +1,11 @@
 // Layout is in screen pixels. Never write display offsets back to the input.
 export type Point = { x: number; y: number };
-export type Box = Point & { w: number; h: number; radius?: number };
+export type Box = Point & {
+  w: number;
+  h: number;
+  radius?: number;
+  body?: { angle: number; scale: number };
+};
 export type Pin = Point & {
   id: string;
   south: boolean;
@@ -9,6 +14,29 @@ export type Pin = Point & {
   carScale?: number;
 };
 export type Marker = Pin & { anchor: Point; name?: Box; label: string };
+
+// A pair of angled cars can share an axis-aligned bounding box while
+// occupying separate lanes. Test the four body axes before displacing one.
+function separate(a: Box, b: Box) {
+  if (!a.body || !b.body) return false;
+  const reach = (body: NonNullable<Box["body"]>, axis: number) =>
+    body.scale *
+    (21 * Math.abs(Math.cos(body.angle - axis)) +
+      10 * Math.abs(Math.sin(body.angle - axis)));
+  for (const axis of [
+    a.body.angle,
+    b.body.angle,
+    a.body.angle + Math.PI / 2,
+    b.body.angle + Math.PI / 2,
+  ]) {
+    const distance = Math.abs(
+      (a.x - b.x) * Math.cos(axis) + (a.y - b.y) * Math.sin(axis),
+    );
+    if (distance >= reach(a.body, axis) + reach(b.body, axis) + 0.5)
+      return true;
+  }
+  return false;
+}
 
 // Keep each label connected to its own vehicle even in a tight cluster.
 function crosses(a: Point, b: Point, c: Point, d: Point) {
@@ -42,6 +70,7 @@ export function placeMarkers(
         (box.radius !== undefined &&
           b.radius !== undefined &&
           Math.hypot(box.x - b.x, box.y - b.y) >= box.radius + b.radius) ||
+        separate(box, b) ||
         Math.abs(box.x - b.x) >= (box.w + b.w) / 2 + gap ||
         Math.abs(box.y - b.y) >= (box.h + b.h) / 2 + gap,
     );
@@ -87,6 +116,9 @@ export function placeMarkers(
         w,
         h,
         radius,
+        body: pin.carScale
+          ? { angle: radians, scale: pin.carScale * size }
+          : undefined,
       }))
       .find((b) => free(b, 1));
     if (!box) continue;

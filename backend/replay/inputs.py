@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from replay.archive import Submission
+
 Name = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,32}$")]
 Millis = Annotated[int, Field(ge=0, le=9999999999999)]
 Direction = Literal["N", "S"]
@@ -54,7 +56,13 @@ class Observation(Strict):
         return raw, hashlib.sha256(raw).hexdigest()
 
 
+class Preflight(Strict):
+    submission: Submission
+    zone: Zone
+
+
 class Input(Strict):
+    submission: Submission | None = None
     stationAt: Millis | None = None
     requestId: Name
     source: Literal["inspection", "stream", "recording"]
@@ -64,6 +72,8 @@ class Input(Strict):
 
     @model_validator(mode="after")
     def check(self):
+        if self.submission and self.source != "recording":
+            raise ValueError("Archive requires recording mode")
         if self.stationAt is not None and self.source != "inspection":
             raise ValueError("Station reports are simulation only")
         if self.zone.startM >= self.zone.endM:

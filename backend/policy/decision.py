@@ -5,6 +5,9 @@ import re
 from math import isfinite
 
 
+VISIBILITY_LIMIT_M = 200
+
+
 def number(v):
     return type(v) in (int, float) and isfinite(v)
 
@@ -52,7 +55,7 @@ def evidence(x):
     if not number(s.get("visibilityM")) or s["visibilityM"] < 0:
         return "UNKNOWN", expiry
     fog = c["candidate"] == "fog_haze"
-    if fog != (s["visibilityM"] <= 200):
+    if fog != (s["visibilityM"] <= VISIBILITY_LIMIT_M):
         return "CONFLICT", expiry
     return ("CONFIRMED" if fog else "NO_CONFIRMED_FOG"), expiry
 
@@ -106,6 +109,18 @@ def evaluate(x):
         evidence=status,
         expiresMs=expiry,
         decisions=rows,
+        # Compare evidence only. Never issue hypothetical warnings.
+        comparison=[
+            {
+                "visibilityM": metres,
+                "status": evidence(
+                    {**x, "sensor": {**x["sensor"], "visibilityM": metres}}
+                )[0],
+            }
+            for metres in (VISIBILITY_LIMIT_M, VISIBILITY_LIMIT_M + 1)
+        ]
+        if status != "UNKNOWN"
+        else [],
     )
 
 

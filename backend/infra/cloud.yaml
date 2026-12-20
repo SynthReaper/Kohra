@@ -1,0 +1,19 @@
+Transform: AWS::Serverless-2016-10-31
+Description: Kohra private decision function for IAM-authenticated direct invocation
+Resources:
+  DecideWarning:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: decision.handler
+      Runtime: python3.12
+      CodeUri: ../policy/
+      Timeout: 5
+      MemorySize: 256
+  DecisionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${DecideWarning}
+      RetentionInDays: 7
+Outputs:
+  FunctionArn:
+    Value: !GetAtt DecideWarning.Arn

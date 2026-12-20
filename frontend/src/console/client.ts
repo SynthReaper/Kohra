@@ -6,6 +6,8 @@ export type Warning = {
   key: string;
   cab: string;
   sample: number;
+  expired?: boolean;
+  late?: boolean;
   claimed: number | null;
   started: number | null;
   blocked: number | null;
@@ -20,6 +22,8 @@ export type Input = components["schemas"]["Input"];
 export type Report = components["schemas"]["Report"];
 export const reports = () => api<Report[]>("station");
 export type Snapshot = {
+  matchMode?: "strict" | "coverage" | null;
+  matchedUtcMs?: number | null;
   offsetMs?: number | null;
   station?: Report | null;
   monitor: string;
@@ -40,6 +44,7 @@ export type Snapshot = {
   camera: null | { label: string; score: number | null; durationMs: number };
   feed: boolean;
   vehicles: Vehicle[];
+  comparison?: { visibilityM: number; status: string }[];
   decisions: { vehicle: string; action: string; reason: string }[];
   warnings: Warning[];
   duplicates: number;
@@ -62,7 +67,9 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
     signal: AbortSignal.timeout(
       path === "station"
         ? 15000
-        : path === "inputs" || path.endsWith("/audit")
+        : path === "recordings/check" ||
+            path === "inputs" ||
+            path.endsWith("/audit")
           ? 8000
           : 2000,
     ),
@@ -93,7 +100,12 @@ export async function download(rid: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 export const health = () =>
-  api<{ consoleVersion?: number; vision: string; policy: string }>("health");
+  api<{
+    execution?: string;
+    consoleVersion?: number;
+    vision: string;
+    policy: string;
+  }>("health");
 export class Player {
   audio = new Audio(import.meta.env.BASE_URL + "kohra.mp3");
   armed = false;
@@ -144,6 +156,7 @@ export class Player {
       if (
         w.cab === s.monitor &&
         (!this.canPlay || this.canPlay(s)) &&
+        !w.expired &&
         !this.attempted.has(w.key) &&
         w.sample === s.sample &&
         w.claimed === null &&
@@ -157,6 +170,7 @@ export class Player {
     this.step = 0;
     this.next = 0;
     this.pending = undefined;
+    this.attempted.clear();
     this.released.clear();
     let t = performance.now();
     this.released.set(
@@ -256,6 +270,11 @@ export class Player {
     try {
       grant = await api(url + "/claim", {});
     } catch {
+      if (
+        !this.stopped &&
+        this.state?.warnings.some((item) => item.key === w.key)
+      )
+        this.error("Playback claim unconfirmed. Check the audit.");
       return;
     }
     const s = this.state;
@@ -287,6 +306,7 @@ export class Player {
       if (started) return;
       if (
         this.pending !== w.key ||
+        this.state?.sample !== w.sample ||
         (this.canPlay && !this.canPlay(s)) ||
         performance.now() >= until ||
         this.stopped

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { extent, replayHorizon } from "./extent";
+import { extent, replayHorizon, scriptedFleet } from "./extent";
 const zone = {
   id: "sample",
   direction: "N" as const,
@@ -23,11 +23,23 @@ const fleet = [
   },
 ];
 it("holds a common map scale through the one-minute replay", () => {
-  const view = (ms: number) => extent(zone, fleet, replayHorizon(ms));
-  expect(view(0)).toEqual({ min: -656, max: 2682 });
-  expect(view(67400)).toEqual(view(0));
-  expect(view(89999)).toEqual(view(0));
-  expect(view(90000).max).toBeGreaterThan(view(89999).max);
+  const cars = [
+    ...fleet,
+    { ...fleet[1], id: "Approach", m: 370, speedMps: 15 },
+  ];
+  const duration = replayHorizon(zone, cars);
+  expect(duration).toBe(77);
+  expect(extent(zone, cars, duration)).toEqual({ min: -500, max: 2500 });
+  expect(
+    replayHorizon({ ...zone, direction: "S" }, [{ ...fleet[0], m: 1600 }]),
+  ).toBe(65);
+});
+it("moves in both directions between samples without modifying source positions", () => {
+  const sample = fleet.map((v) => ({ ...v, atMs: 500 }));
+  expect(scriptedFleet(sample, 750).map((v) => v.m)).toEqual([421, 1425.5]);
+  expect(scriptedFleet(sample, 1001)).toEqual(sample);
+  expect(scriptedFleet(fleet, 750)).toEqual(fleet);
+  expect(sample.map((v) => v.m)).toEqual([424, 1422]);
 });
 it("uses all measured positions for recorded runs without projecting future motion", () => {
   expect(extent(zone, [...fleet, { ...fleet[1], m: 2900 }])).toEqual({

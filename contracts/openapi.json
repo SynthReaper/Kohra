@@ -154,6 +154,58 @@
         }
       }
     },
+    "/api/recordings/format": {
+      "get": {
+        "summary": "Recording Format",
+        "operationId": "recording_format_api_recordings_format_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recordings/check": {
+      "post": {
+        "summary": "Check Recording",
+        "operationId": "check_recording_api_recordings_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Preflight"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inputs": {
       "post": {
         "summary": "Inputs",
@@ -510,6 +562,81 @@
   },
   "components": {
     "schemas": {
+      "Archive": {
+        "properties": {
+          "videoSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Videosha256"
+          },
+          "videoStartUtcMs": {
+            "type": "integer",
+            "maximum": 9999999999999.0,
+            "minimum": 100000000000.0,
+            "title": "Videostartutcms"
+          },
+          "videoSource": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^https://[^\\s/]+/\\S+$",
+            "title": "Videosource"
+          },
+          "gpsSource": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^https://[^\\s/]+/\\S+$",
+            "title": "Gpssource"
+          },
+          "cameraVehicle": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Cameravehicle"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/Frame"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Frames"
+          },
+          "gps": {
+            "items": {
+              "$ref": "#/components/schemas/Fix"
+            },
+            "type": "array",
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Gps"
+          },
+          "station": {
+            "$ref": "#/components/schemas/Station"
+          },
+          "route": {
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Route"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "videoSha256",
+          "videoStartUtcMs",
+          "videoSource",
+          "gpsSource",
+          "cameraVehicle",
+          "frames",
+          "gps",
+          "station",
+          "route"
+        ],
+        "title": "Archive"
+      },
       "CameraFrame": {
         "properties": {
           "image": {
@@ -558,6 +685,116 @@
         ],
         "title": "Control"
       },
+      "Coverage": {
+        "properties": {
+          "radiusM": {
+            "type": "number",
+            "maximum": 250.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Radiusm"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^https://[^\\s/]+/\\S+$",
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "radiusM",
+          "source"
+        ],
+        "title": "Coverage"
+      },
+      "Fix": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "exclusiveMaximum": 89.0,
+            "exclusiveMinimum": -89.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Id"
+          },
+          "observedAt": {
+            "type": "integer",
+            "maximum": 9999999999999.0,
+            "minimum": 100000000000.0,
+            "title": "Observedat"
+          },
+          "speedMps": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 80.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speedmps"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "N",
+                  "S"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "id",
+          "observedAt"
+        ],
+        "title": "Fix"
+      },
+      "Frame": {
+        "properties": {
+          "cameraAt": {
+            "type": "integer",
+            "maximum": 9999999999999.0,
+            "minimum": 100000000000.0,
+            "title": "Cameraat"
+          },
+          "offsetMs": {
+            "type": "integer",
+            "maximum": 3600000.0,
+            "minimum": 0.0,
+            "title": "Offsetms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cameraAt",
+          "offsetMs"
+        ],
+        "title": "Frame"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -573,6 +810,16 @@
       },
       "Input": {
         "properties": {
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Submission"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stationAt": {
             "anyOf": [
               {
@@ -622,6 +869,29 @@
           "observation"
         ],
         "title": "Input"
+      },
+      "Location": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "exclusiveMaximum": 89.0,
+            "exclusiveMinimum": -89.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "title": "Location"
       },
       "Observation": {
         "properties": {
@@ -758,6 +1028,46 @@
         ],
         "title": "Position"
       },
+      "Preflight": {
+        "properties": {
+          "submission": {
+            "$ref": "#/components/schemas/Submission"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/Zone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "submission",
+          "zone"
+        ],
+        "title": "Preflight"
+      },
+      "Reading": {
+        "properties": {
+          "sensorAt": {
+            "type": "integer",
+            "maximum": 9999999999999.0,
+            "minimum": 100000000000.0,
+            "title": "Sensorat"
+          },
+          "visibilityM": {
+            "type": "number",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Visibilitym"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sensorAt",
+          "visibilityM"
+        ],
+        "title": "Reading"
+      },
       "Receipt": {
         "properties": {
           "kind": {
@@ -845,6 +1155,134 @@
           "mode"
         ],
         "title": "Start"
+      },
+      "Station": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "exclusiveMaximum": 89.0,
+            "exclusiveMinimum": -89.0,
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Coverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "roadside",
+              "weather",
+              "airport"
+            ],
+            "title": "Kind"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^https://[^\\s/]+/\\S+$",
+            "title": "Source"
+          },
+          "road": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Road"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "N",
+                  "S"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Readings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "id",
+          "kind",
+          "source",
+          "readings"
+        ],
+        "title": "Station"
+      },
+      "Submission": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "coverage"
+            ],
+            "title": "Mode",
+            "default": "strict"
+          },
+          "archive": {
+            "$ref": "#/components/schemas/Archive"
+          },
+          "selectedSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Selectedsha256"
+          },
+          "durationMs": {
+            "type": "integer",
+            "maximum": 3600000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Durationms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "archive",
+          "selectedSha256",
+          "durationMs"
+        ],
+        "title": "Submission"
       },
       "ValidationError": {
         "properties": {

@@ -1,0 +1,13 @@
+seconds,visibilityM,id,direction,m,speedMps
+0,201,Ash,N,170,10
+0,201,Birch,S,2320,12
+0,201,Cedar,N,1430,11
+0,201,Depot,N,700,0
+4,200,Ash,N,210,10
+4,200,Birch,S,2272,12
+4,200,Cedar,N,1474,11
+4,200,Depot,N,700,0
+8,130,Ash,N,250,10
+8,130,Birch,S,2224,12
+8,130,Cedar,N,1518,11
+8,130,Depot,N,700,0

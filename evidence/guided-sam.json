@@ -1,0 +1,70 @@
+[
+  {
+    "run": "23b1aef6e0554b43",
+    "episode": "fog1",
+    "sample": 1,
+    "evidence": "CONFLICT",
+    "expiresMs": 6015,
+    "decisions": [
+      {
+        "vehicle": "A",
+        "reason": "CONFLICT",
+        "action": "SUPPRESS"
+      },
+      {
+        "vehicle": "B",
+        "reason": "OPPOSITE_DIRECTION",
+        "action": "SUPPRESS"
+      },
+      {
+        "vehicle": "C",
+        "reason": "PASSED_ZONE",
+        "action": "SUPPRESS"
+      }
+    ],
+    "comparison": [
+      {
+        "visibilityM": 200,
+        "status": "CONFIRMED"
+      },
+      {
+        "visibilityM": 201,
+        "status": "CONFLICT"
+      }
+    ]
+  },
+  {
+    "run": "23b1aef6e0554b43",
+    "episode": "fog1",
+    "sample": 2,
+    "evidence": "CONFIRMED",
+    "expiresMs": 8094,
+    "decisions": [
+      {
+        "vehicle": "A",
+        "reason": "APPROACHING",
+        "action": "WARN"
+      },
+      {
+        "vehicle": "B",
+        "reason": "OPPOSITE_DIRECTION",
+        "action": "SUPPRESS"
+      },
+      {
+        "vehicle": "C",
+        "reason": "PASSED_ZONE",
+        "action": "SUPPRESS"
+      }
+    ],
+    "comparison": [
+      {
+        "visibilityM": 200,
+        "status": "CONFIRMED"
+      },
+      {
+        "visibilityM": 201,
+        "status": "CONFLICT"
+      }
+    ]
+  }
+]

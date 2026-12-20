@@ -15,6 +15,11 @@ jobs:
       - run: python -m pytest -q
       - run: python -m tests.load_policy
       - run: python backend/tools/schema.py --check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kohra-samples
+          path: samples/
+          if-no-files-found: error
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,3 +37,33 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx --no-install openapi-typescript ../contracts/openapi.json -o src/console/schema.ts && git diff --exit-code -- src/console/schema.ts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Assemble optional SAM archive without AWS credentials
+        working-directory: .
+        run: python backend/tools/package_hosted.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kohra-AWS-SAM
+          path: .local/Kohra-AWS-SAM.zip
+          if-no-files-found: error
+          compression-level: 0
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install playwright==1.66.0
+      - run: docker build -t kohra-demo .
+      - run: docker run -d --name kohra -p 127.0.0.1:8765:8765 kohra-demo
+      - name: Test playback, expiry, recovery and blocked audio in Chrome
+        run: |
+          mkdir -p .local
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/api/health
+          python tests/browser.py
+      - if: always()
+        run: docker rm -f kohra

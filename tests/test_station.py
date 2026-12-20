@@ -55,3 +55,14 @@ def test_outage_never_reuses_old_report(monkeypatch):
     with pytest.raises(HTTPException) as err:
         asyncio.run(station.reports())
     assert err.value.status_code == 503
+
+
+def test_cached_report_expires_between_fetches(monkeypatch):
+    monkeypatch.setattr(station, "_retry", float("inf"))
+    monkeypatch.setattr(station, "_cache", station.parse([ROW], AT))
+    monkeypatch.setattr(station.time, "time", lambda: AT + 21599)
+    assert asyncio.run(station.reports()) == station.parse([ROW], AT)
+    monkeypatch.setattr(station.time, "time", lambda: AT + 21600)
+    with pytest.raises(HTTPException) as err:
+        asyncio.run(station.reports())
+    assert err.value.status_code == 503

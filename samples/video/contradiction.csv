@@ -1,0 +1,4 @@
+seconds,visibilityM,id,direction,m,speedMps
+0,800,Probe,N,600,10
+4,100,Probe,N,560,10
+8,100,Probe,N,520,10

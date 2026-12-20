@@ -83,7 +83,7 @@ export function Inspect({
       className="options inspect"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (waiting || busy) return;
+        if (waiting || busy || monitor < 0) return;
         if (
           z.endM <= z.startM ||
           new Set(list.map((x) => x.id)).size !== list.length
@@ -284,6 +284,7 @@ export function Inspect({
         <div className="editrow" key={i}>
           <input
             type="radio"
+            required
             name="cab"
             aria-label={"Listen to " + v.id}
             checked={monitor === i}
@@ -325,7 +326,7 @@ export function Inspect({
             disabled={list.length === 1}
             aria-label="Remove vehicle"
             onClick={() => {
-              choose(0);
+              choose(monitor === i ? -1 : monitor > i ? monitor - 1 : monitor);
               update(list.filter((_, k) => k !== i));
             }}
           >

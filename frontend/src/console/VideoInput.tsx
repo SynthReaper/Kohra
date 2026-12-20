@@ -1,7 +1,14 @@
+import { readRoute } from "./route";
 import { CameraReview } from "./CameraReview";
-import { useEffect, useState } from "react";
-import { header, parseTrace, readFrame, type Recording } from "./recording";
-import type { Input, Zone } from "./client";
+import { useEffect, useRef, useState } from "react";
+import {
+  header,
+  parseTrace,
+  readFrame,
+  readImage,
+  type Recording,
+} from "./recording";
+import { api, type Input, type Zone } from "./client";
 
 export function VideoInput({
   zone,
@@ -14,6 +21,17 @@ export function VideoInput({
   busy: boolean;
   stopReplay: () => void;
 }) {
+  const manifestInput = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<"strict" | "coverage">("strict");
+  const [manifest, choose] = useState<File>();
+  const [matched, match] = useState<{
+    submission: NonNullable<Input["submission"]>;
+    points: Recording["points"];
+    zone: Zone;
+    file: File;
+    manifest: File;
+  }>();
+  const [checking, check] = useState(false);
   const [review, reviewOnly] = useState(false);
   const [file, setFile] = useState<File>(),
     [url, setUrl] = useState(""),
@@ -29,9 +47,66 @@ export function VideoInput({
     setUrl(src);
     return () => URL.revokeObjectURL(src);
   }, [file]);
-  let points: Recording["points"] = [],
+  useEffect(() => {
+    match(undefined);
+    check(false);
+    if (!file || !duration || !manifest) return;
+    let cancelled = false;
+    check(true);
+    error("");
+    (async () => {
+      if (file.size > 256 * 1024 * 1024 || manifest.size > 1500000)
+        throw Error(
+          "Use a video up to 256 MiB and a JSON manifest up to 1.5 MB.",
+        );
+      const archive = JSON.parse(await manifest.text());
+      const hash = await crypto.subtle.digest(
+        "SHA-256",
+        await file.arrayBuffer(),
+      );
+      if (cancelled) return;
+      const selectedSha256 = Array.from(new Uint8Array(hash), (v) =>
+        v.toString(16).padStart(2, "0"),
+      ).join("");
+      const submission = {
+        mode,
+        archive,
+        selectedSha256,
+        durationMs: Math.round(duration * 1000),
+      };
+      const zone = { ...z, id: archive?.station?.road ?? z.id };
+      const points = await api<Recording["points"]>("recordings/check", {
+        submission,
+        zone,
+      });
+      // Fail the entire batch before dispatch if even a later frame is missing.
+      for (const point of points) {
+        if (cancelled) return;
+        await readImage(file, point.offsetMs, true, true);
+      }
+      if (!cancelled) match({ submission, points, zone: z, file, manifest });
+    })()
+      .catch((e) => {
+        if (!cancelled) error(String(e));
+      })
+      .finally(() => {
+        if (!cancelled) check(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [file, duration, manifest, z, mode]);
+  const verified =
+    matched &&
+    matched.submission.mode === mode &&
+    matched.file === file &&
+    matched.zone === z &&
+    matched.manifest === manifest
+      ? matched
+      : undefined;
+  let points: Recording["points"] = verified?.points ?? [],
     issue = "";
-  if (csv && duration)
+  if (!manifest && csv && duration)
     try {
       points = parseTrace(csv, duration, z.id);
     } catch (e) {
@@ -65,7 +140,10 @@ export function VideoInput({
           start(
             {
               source: "recording",
-              zone: z,
+              submission: verified?.submission,
+              zone: verified
+                ? { ...z, id: verified.submission.archive.station.road! }
+                : z,
               monitor,
               requestId: crypto.randomUUID().replaceAll("-", ""),
               observation,
@@ -74,6 +152,16 @@ export function VideoInput({
             {
               file,
               points,
+              archiveRoute: verified
+                ? readRoute(
+                    JSON.stringify({
+                      type: "LineString",
+                      coordinates: verified.submission.archive.route.map(
+                        (p) => [p.lon, p.lat],
+                      ),
+                    }),
+                  )
+                : undefined,
               realtime:
                 (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
                   "value",
@@ -88,9 +176,8 @@ export function VideoInput({
       }}
     >
       <p>
-        Play at 1× from the first CSV timestamp or analyze sampled frames only.
-        Vehicle positions interpolate between readings. Local AI evaluates CSV
-        timestamps. Audio is simulated for one receiver.
+        For historical evidence, load a video and its source manifest. CSV-only
+        runs simulate the fleet. Audio plays locally for one receiver.
       </p>
       <label>
         Road video
@@ -99,6 +186,7 @@ export function VideoInput({
           accept="video/mp4,video/webm"
           onChange={(e) => {
             error("");
+            setMode("strict");
             setDuration(0);
             setFile(e.target.files?.[0]);
           }}
@@ -132,48 +220,135 @@ export function VideoInput({
       )}
       <div className="report">
         <label>
-          Measurements
+          Source manifest (JSON)
           <input
             type="file"
-            accept=".csv,text/csv"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
+            ref={manifestInput}
+            accept=".json,application/json"
+            onChange={(e) => {
+              setMode("strict");
+              choose(e.target.files?.[0]);
               update("");
               error("");
-              if (f)
-                try {
-                  if (f.size > 5000000) throw Error("CSV exceeds 5 MB");
-                  update(await f.text());
-                } catch (e) {
-                  error(String(e));
-                }
             }}
           />
         </label>
-        <a
-          download="kohra-template.csv"
-          href={
-            "data:text/csv;charset=utf-8," +
-            encodeURIComponent(
-              header +
-                "\n0,700,F1,N,150,12\n0,700,F2,S,850,10\n60,120,F1,N,870,12\n60,120,F2,S,250,10\n",
-            )
-          }
-        >
-          Example CSV · synthetic values
-        </a>
+        {manifest && (
+          <button
+            type="button"
+            onClick={() => {
+              choose(undefined);
+              if (manifestInput.current) manifestInput.current.value = "";
+              error("");
+            }}
+          >
+            Remove manifest
+          </button>
+        )}
+        {manifest && (
+          <label>
+            Evidence matching
+            <select
+              value={mode}
+              onChange={(e) =>
+                setMode(e.target.value === "coverage" ? "coverage" : "strict")
+              }
+            >
+              <option value="strict">Strict · exact UTC and location</option>
+              <option value="coverage">
+                Coverage · earlier observations allowed
+              </option>
+            </select>
+          </label>
+        )}
         <p>
-          One row per vehicle and time. Use seconds from clip start, metres
-          increasing northward and speed in m/s. Up to 100 timestamps. Paste
-          rows or load a CSV.
+          {mode === "coverage" && manifest
+            ? "Requires a documented station radius up to 250 m along the road. GPS may precede the frame by 500 ms and visibility by 1,500 ms. No reused readings."
+            : "Exact UTC and GPS match required at the roadside instrument."}{" "}
+          Zone metres follow the manifest route. Sources are declared by the
+          uploader.
         </p>
-        <textarea
-          aria-label="CSV rows"
-          placeholder={header}
-          value={csv}
-          onChange={(e) => update(e.target.value)}
-        />
+        <a href="/api/recordings/format" download="kohra-archive.schema.json">
+          Download manifest schema
+        </a>
+        {manifest && (
+          <p role="status">
+            {checking
+              ? "Checking video and source records…"
+              : verified
+                ? (mode === "coverage"
+                    ? "Coverage match · "
+                    : "Strict match · ") +
+                  points.length +
+                  " frames · " +
+                  verified.submission.archive.station.id +
+                  " · " +
+                  new Date(
+                    verified.submission.archive.frames[0].cameraAt,
+                  ).toISOString() +
+                  (mode === "coverage"
+                    ? " · " +
+                      verified.submission.archive.station.coverage!.radiusM +
+                      " m radius · Max GPS age " +
+                      Math.max(
+                        ...points.flatMap((p) =>
+                          p.vehicles.map((v) => p.cameraAt! - v.observedAt!),
+                        ),
+                      ) +
+                      " ms · Max sensor age " +
+                      Math.max(
+                        ...points.map((p) => p.cameraAt! - p.sensorAt!),
+                      ) +
+                      " ms"
+                    : "")
+                : file && duration
+                  ? "Unmatched · replay locked"
+                  : "Choose a road video to check this manifest."}
+          </p>
+        )}
       </div>
+      {!manifest && (
+        <div className="report">
+          <label>
+            Measurements · CSV simulation
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                update("");
+                error("");
+                if (f)
+                  try {
+                    if (f.size > 5000000) throw Error("CSV exceeds 5 MB");
+                    update(await f.text());
+                  } catch (e) {
+                    error(String(e));
+                  }
+              }}
+            />
+          </label>
+          <a
+            download="kohra-template.csv"
+            href={
+              "data:text/csv;charset=utf-8," + encodeURIComponent(header + "\n")
+            }
+          >
+            Blank CSV template
+          </a>
+          <p>
+            One row per vehicle and time. Use seconds from clip start, metres
+            increasing northward and speed in m/s. Up to 100 timestamps. Paste
+            rows or load a CSV.
+          </p>
+          <textarea
+            aria-label="CSV rows"
+            placeholder={header}
+            value={csv}
+            onChange={(e) => update(e.target.value)}
+          />
+        </div>
+      )}
       <div className="fields">
         <label>
           Zone start (m)

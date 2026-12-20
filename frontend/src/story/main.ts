@@ -581,12 +581,21 @@ $$<HTMLElement>("[data-count]").forEach((el) => io.observe(el));
 
 function countUp(el: HTMLElement) {
   const target = Number(el.dataset.count), suffix = el.dataset.suffix ?? "";
-  const fmt = (n: number) => (n === target ? n : Math.round(n)).toLocaleString("en-IN") + (suffix ? `<small>${suffix.trim()}</small>` : "");
-  if (reduced) return void (el.innerHTML = fmt(target));
+  const value = document.createTextNode("");
+  el.replaceChildren(value);
+  if (suffix) {
+    const unit = document.createElement("small");
+    unit.textContent = suffix.trim();
+    el.append(unit);
+  }
+  const render = (n: number) => {
+    value.data = (n === target ? n : Math.round(n)).toLocaleString("en-IN");
+  };
+  if (reduced) return render(target);
   const t0 = performance.now();
   const step = (t: number) => {
     const k = clamp((t - t0) / 1400);
-    el.innerHTML = fmt(target * (1 - Math.pow(1 - k, 4)));
+    render(target * (1 - Math.pow(1 - k, 4)));
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

@@ -1307,3 +1307,30 @@ main > .report {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.comparison {
+  background: var(--blue-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r-s);
+  color: var(--ink-75);
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 14px;
+}
+.comparison strong,
+.comparison b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+}
+.comparison div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.comparison span {
+  background: white;
+  padding: 10px;
+  border-radius: var(--r-s);
+}

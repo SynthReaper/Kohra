@@ -15,7 +15,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-r187-0c1a34?logo=threedotjs&logoColor=white)](frontend/src/story/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2984d6)](LICENSE)
 
-[Demo video · 2:33](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md)
+[**Judge guide**](JUDGING.md) · [Test samples](samples/) · [Demo video · 2:33](evidence/Kohra.mp4) · [Quick start](#quick-start) · [Screens](#screens) · [Architecture](#architecture) · [API guide](docs/inputs.md) · [Test results](#test-results) · [Submission](SUBMISSION.md)
 
 <img src="docs/images/demo-story.gif" alt="Scrolling the Kohra story: a WebGL drive into a fog bank on NH-44, past the camera and sensor, to the Lambda decision" width="100%">
 
@@ -33,6 +33,19 @@ Kohra combines an image classification with a separate visibility reading. AWS L
 
 > [!NOTE]
 > **Prototype scope.** The guided replay uses recorded photographs, simulated positions and synthetic sensor readings. The model combines fog and haze. A playback receipt cannot establish that a driver heard the message. Kohra has not been validated for use on public roads.
+
+## Evaluate Kohra
+
+[Watch the recorded AWS SAM demo](evidence/Kohra.mp4), [match the Lambda logs to the browser receipt](JUDGING.md#verify-the-aws-decision-in-under-a-minute), or inspect [a second route with playback receipts](evidence/south-audit.json). The [judge guide](JUDGING.md) explains the evidence and how to change the outcome.
+
+| Goal | Entry point |
+| --- | --- |
+| Run the lightweight replay | [Docker quick start](JUDGING.md#try-the-decision-in-a-minute-after-setup) with saved predictions and embedded policy |
+| Reproduce the recorded AWS workflow | [Windows setup](#quick-start) with SAM local, model inference and custom inputs |
+| Test your own decision | [Ready-to-use videos, CSVs, routes and photos](samples/) with expected results. Use the full local setup. |
+| Inspect the optional AWS package | [Build and test the serverless replay](docs/deployment.md#standalone-aws-package) with API Gateway, Lambda and DynamoDB Local |
+| Host a private cloud demo | [Docker and AWS Lambda deployment](docs/deployment.md) with direct IAM invocation |
+| Explore the static site | [GitHub Pages](https://synthreaper.github.io/Kohra/) serves the story and console preview. Live replay requires the API. |
 
 ## Screens
 
@@ -101,7 +114,9 @@ Open [the Kohra story](http://127.0.0.1:8765) or go straight to [the dispatcher 
 
 If you have footage without matched telemetry, use [Review video only](docs/camera-review.md). It leaves visibility and fleet status unknown and disables dispatch. Existing installations should rerun `./setup.ps1` for the new local scene model.
 
-Open **Sensor inputs → Video + CSV** to pair a local clip with timestamped visibility and vehicle measurements. Use the corridor upload button for an optional GeoJSON track. Choose **Play in real time** for synced vehicle motion or **Analyze recording** to step through sampled frames automatically. Review decisions by minute and export the audit. The [recording guide](docs/inputs.md#recorded-video-and-fleet-measurements) includes the CSV format, limits and an integration test.
+Open **Sensor inputs → Video + CSV → Source manifest** for [historical matching and a reproducible rejection test](docs/historical-evidence.md). **Strict** requires exact UTC and location. **Coverage** allows bounded observation ages within a documented roadside sensor radius. Kohra checks the video digest, frame timestamps, vehicle GPS, station and route. Source authenticity requires independent review.
+
+The [plain CSV simulator](docs/inputs.md#recorded-video-and-fleet-measurements) uses relative time and an optional GeoJSON track. Choose **Play in real time** for synced movement or **Analyze recording** to review sampled frames. Export the audit to inspect the decisions.
 
 ### Reproduce the judge walkthrough
 

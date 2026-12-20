@@ -219,3 +219,16 @@ def test_scene_cannot_promote_weak_weather():
     assert model.gate_scene(raw, -0.1)["candidate"] == "uncertain"
     with pytest.raises(ValueError):
         model.gate_scene(raw, float("nan"))
+
+
+def test_visibility_comparison_is_explanatory_only(envelope):
+    envelope["sensor"]["visibilityM"] = 201
+    result = evaluate(envelope)
+    assert result["comparison"] == [
+        {"visibilityM": 200, "status": "CONFIRMED"},
+        {"visibilityM": 201, "status": "CONFLICT"},
+    ]
+    assert envelope["sensor"]["visibilityM"] == 201
+    assert all(row["action"] == "SUPPRESS" for row in result["decisions"])
+    envelope["camera"]["candidate"] = "uncertain"
+    assert evaluate(envelope)["comparison"] == []

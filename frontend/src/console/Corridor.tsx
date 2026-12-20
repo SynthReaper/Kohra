@@ -128,8 +128,10 @@ function road(a: number, b: number) {
 }
 const path = road(-70, 1080);
 function CorridorView({
+  runId,
   animate,
   playback,
+  archiveRoute,
   vehicles: snapshot,
   extent,
   zone,
@@ -138,8 +140,10 @@ function CorridorView({
   selected,
   select,
 }: {
+  runId?: string;
   animate: boolean;
   playback?: Playback;
+  archiveRoute?: ReturnType<typeof readRoute>;
   vehicles: Vehicle[];
   extent: { min: number; max: number };
   zone: Zone;
@@ -160,7 +164,8 @@ function CorridorView({
     [wide, enlarge] = useState(false);
   const [track, route] = useState<ReturnType<typeof readRoute>>(),
     [issue, problem] = useState("");
-  const mapped = track && track.length >= zone.endM ? track : null;
+  const mapped =
+    archiveRoute ?? (track && track.length >= zone.endM ? track : null);
   const offset = extent.min,
     span = extent.max - extent.min;
   const project = (m: number) => 85 + ((m - offset) / span) * 830;
@@ -226,7 +231,11 @@ function CorridorView({
   );
   const fit = Math.min(w / width, h / height);
   const lanes = !!mapped && !!playback;
-  const carScale = lanes ? 0.5 : 1;
+  const carScale = lanes
+    ? 0.5
+    : mapped
+      ? 1
+      : Math.min(0.86, (21 * fit) / (26 * markerScale(w, h)));
   const laneWidth = markerScale(w, h) * 26;
   const roadWidth = lanes ? (2 * laneWidth) / Math.max(0.01, fit) : 20;
   const pins = vehicles.flatMap((v) => {
@@ -258,25 +267,26 @@ function CorridorView({
         },
       ];
     }
+    const slope = Math.tan((heading(x) * Math.PI) / 180);
+    const angle = Math.atan((slope * h * width) / (height * w || 1));
+    // Project the road normal into screen space. The SVG stretches independently
+    // on each axis, so a fixed screen offset is wrong on bends and narrow maps.
+    const lane =
+      (((south ? -1 : 1) * 12 * Math.hypot(1, slope) * h) / height) *
+      Math.cos(angle);
     return [
       {
         id: v.id,
         south,
         metres: v.m,
+        carScale: pt ? undefined : carScale,
         x: pt
           ? (pt.x - originX - width / 2) * fit + w / 2
-          : ((x - bounds[0]) * w) / width,
+          : ((x - bounds[0]) * w) / width - Math.sin(angle) * lane,
         y: pt
           ? (pt.y - originY - height / 2) * fit + h / 2
-          : ((y(x) + (south ? -12 : 12) - bounds[1]) * h) / height,
-        angle:
-          (Math.atan(
-            (Math.tan((heading(x) * Math.PI) / 180) * h * width) /
-              (height * w || 1),
-          ) *
-            180) /
-            Math.PI +
-          (south ? 180 : 0),
+          : ((y(x) - bounds[1]) * h) / height + Math.cos(angle) * lane,
+        angle: (angle * 180) / Math.PI + (south ? 180 : 0),
       },
     ];
   });
@@ -443,7 +453,10 @@ function CorridorView({
         </svg>
       )}
       <svg
-        key={mapped ? "route" : extent.min + "/" + extent.max}
+        key={
+          (runId ?? "preview") +
+          (mapped ? "route" : extent.min + "/" + extent.max)
+        }
         className="pins"
         aria-label="Fleet markers"
       >
@@ -485,7 +498,7 @@ function CorridorView({
                 style={{
                   transform: "translate(" + x + "px," + y + "px)",
                   transition:
-                    animate && zoom === 1 ? "transform 480ms linear" : "none",
+                    animate && zoom === 1 ? "transform 215ms linear" : "none",
                 }}
               >
                 <title>
@@ -517,7 +530,7 @@ function CorridorView({
                 >
                   {focus && (
                     <circle
-                      r="27"
+                      r="16"
                       stroke={col}
                       fill={col}
                       fillOpacity=".12"
@@ -595,7 +608,9 @@ function CorridorView({
       <div
         className="routefile"
         hidden={!track && !issue}
-        style={{ display: !track && !issue ? "none" : undefined }}
+        style={{
+          display: archiveRoute || (!track && !issue) ? "none" : undefined,
+        }}
       >
         <label>
           {track ? "Replace route" : "Load route"}
@@ -641,6 +656,8 @@ function CorridorView({
       </div>
       <div className="maptools">
         <button
+          hidden={!!archiveRoute}
+          disabled={!!archiveRoute}
           title="Load route · GeoJSON south to north"
           aria-label="Load route"
           onClick={() => document.getElementById(uid + "track")?.click()}
@@ -693,10 +710,12 @@ function CorridorView({
 export const Corridor = memo(
   CorridorView,
   (a, b) =>
+    a.runId === b.runId &&
     a.selected === b.selected &&
     a.select === b.select &&
     a.animate === b.animate &&
     a.playback === b.playback &&
+    a.archiveRoute === b.archiveRoute &&
     a.extent === b.extent &&
     a.stale === b.stale &&
     a.confirmed === b.confirmed &&

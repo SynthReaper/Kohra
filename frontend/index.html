@@ -252,7 +252,7 @@
           <details open><summary>Is this running on a real highway?</summary><p>No. The corridor, sensor and three vehicles are simulated. The road is labelled “NH‑44 simulation”; the photographs were not captured there.</p></details>
           <details><summary>Does a receipt prove the driver heard it?</summary><p>No. It confirms the browser started playback. It cannot confirm speaker volume, comprehension or what the driver did next.</p></details>
           <details><summary>How good is the classifier?</summary><p>The SigLIP checkpoint merges fog and haze, and its score is not calibrated confidence or visibility in metres. That is why a second, independent reading is required.</p></details>
-          <details><summary>Where does AWS run?</summary><p>The decision Lambda runs through AWS SAM local in Docker. No AWS account or cloud deployment is needed to reproduce the demo.</p></details>
+          <details><summary>Where does AWS run?</summary><p>The recorded demo uses AWS SAM local in Docker. The console identifies its active policy provider. The lightweight Docker replay uses the same Python handler directly, with an optional private AWS Lambda deployment.</p></details>
           <details><summary>Will it say the road is clear?</summary><p>Never automatically. Expired or uncertain evidence is shown as Unknown.</p></details>
         </div>
       </section>

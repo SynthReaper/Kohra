@@ -1,0 +1,859 @@
+{
+  "run": "92636aad61944deb",
+  "execution": "sam",
+  "mode": "local",
+  "scene": "recording",
+  "snapshot": {
+    "id": "92636aad61944deb",
+    "seq": 62,
+    "nowMs": 11797,
+    "mode": "local",
+    "sample": 5,
+    "status": "UNKNOWN",
+    "capturedMs": 10202,
+    "arrivedMs": 10389,
+    "visibility": 920,
+    "frame": "input",
+    "camera": {
+      "label": "Tunnel likely",
+      "score": null,
+      "candidate": "uncertain",
+      "scene": "tunnel",
+      "sceneMargin": 0.03498387336730957,
+      "rawWeather": {
+        "label": "sun/clear",
+        "score": 0.47620725631713867,
+        "candidate": "uncertain",
+        "durationMs": 174.4
+      },
+      "durationMs": 174.4
+    },
+    "feed": true,
+    "vehicles": [
+      {
+        "id": "River",
+        "segment": "recorded-road",
+        "direction": "N",
+        "m": 677,
+        "speedMps": 7,
+        "atMs": 10202
+      },
+      {
+        "id": "Quartz",
+        "segment": "recorded-road",
+        "direction": "S",
+        "m": 1338,
+        "speedMps": 12,
+        "atMs": 10202
+      },
+      {
+        "id": "Orchid",
+        "segment": "recorded-road",
+        "direction": "S",
+        "m": 484,
+        "speedMps": 6,
+        "atMs": 10202
+      },
+      {
+        "id": "Parked",
+        "segment": "recorded-road",
+        "direction": "S",
+        "m": 1520,
+        "speedMps": 0,
+        "atMs": 10202
+      }
+    ],
+    "zone": {
+      "id": "recorded-road",
+      "direction": "S",
+      "startM": 950,
+      "endM": 1140,
+      "rangeM": 1500
+    },
+    "monitor": "Quartz",
+    "lastConfirmed": 9452,
+    "sourceId": "clip_71000",
+    "decisions": [
+      {
+        "vehicle": "River",
+        "reason": "OPPOSITE_DIRECTION",
+        "action": "SUPPRESS"
+      },
+      {
+        "vehicle": "Quartz",
+        "reason": "UNKNOWN",
+        "action": "SUPPRESS"
+      },
+      {
+        "vehicle": "Orchid",
+        "reason": "PASSED_ZONE",
+        "action": "SUPPRESS"
+      },
+      {
+        "vehicle": "Parked",
+        "reason": "NOT_APPROACHING",
+        "action": "SUPPRESS"
+      }
+    ],
+    "warnings": [
+      {
+        "key": "92636aad61944deb-fog1-3-Quartz",
+        "run": "92636aad61944deb",
+        "cab": "Quartz",
+        "sample": 3,
+        "captured": 5608,
+        "claimed": 7172,
+        "started": 7186,
+        "blocked": null,
+        "ended": 11233,
+        "latency": 1578,
+        "lead": 25.7,
+        "expired": false,
+        "late": false
+      }
+    ],
+    "duplicates": 0,
+    "error": null,
+    "offsetMs": 71000,
+    "scene": "recording",
+    "matchMode": null,
+    "matchedUtcMs": null,
+    "station": null,
+    "events": [
+      {
+        "ms": 11672,
+        "message": "S05 · 0 authorized · 4 suppressed"
+      },
+      {
+        "ms": 11672,
+        "message": "S05 · Policy · UNKNOWN"
+      },
+      {
+        "ms": 11233,
+        "message": "Cab Quartz · playback ended"
+      },
+      {
+        "ms": 10202,
+        "message": "Video 71s · visibility 920 m · 4 vehicles"
+      },
+      {
+        "ms": 9452,
+        "message": "S04 · 0 authorized · 4 suppressed"
+      },
+      {
+        "ms": 9452,
+        "message": "S04 · Policy · CONFIRMED"
+      },
+      {
+        "ms": 8014,
+        "message": "Video 64s · visibility 145 m · 4 vehicles"
+      },
+      {
+        "ms": 7186,
+        "message": "Cab Quartz · playback started"
+      },
+      {
+        "ms": 7047,
+        "message": "S03 · 1 authorized · 3 suppressed · Quartz"
+      },
+      {
+        "ms": 7047,
+        "message": "S03 · Policy · CONFIRMED"
+      },
+      {
+        "ms": 5608,
+        "message": "Video 60.25s · visibility 145 m · 4 vehicles"
+      },
+      {
+        "ms": 4905,
+        "message": "S02 · 0 authorized · 4 suppressed"
+      },
+      {
+        "ms": 4905,
+        "message": "S02 · Policy · CONFLICT"
+      },
+      {
+        "ms": 3500,
+        "message": "Video 26s · visibility 920 m · 4 vehicles"
+      },
+      {
+        "ms": 1452,
+        "message": "S01 · 0 authorized · 4 suppressed"
+      },
+      {
+        "ms": 1436,
+        "message": "S01 · Policy · UNKNOWN"
+      },
+      {
+        "ms": 0,
+        "message": "Video 4.25s · visibility 920 m · 4 vehicles"
+      },
+      {
+        "ms": 0,
+        "message": "Replay started · local"
+      }
+    ]
+  },
+  "recentSamples": [
+    {
+      "sample": 5,
+      "input": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 5,
+        "offsetMs": 71000,
+        "zone": {
+          "id": "recorded-road",
+          "direction": "S",
+          "startM": 950,
+          "endM": 1140,
+          "rangeM": 1500
+        },
+        "nowMs": 10389,
+        "vehicles": [
+          {
+            "id": "River",
+            "segment": "recorded-road",
+            "direction": "N",
+            "m": 677,
+            "speedMps": 7,
+            "atMs": 10202
+          },
+          {
+            "id": "Quartz",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1338,
+            "speedMps": 12,
+            "atMs": 10202
+          },
+          {
+            "id": "Orchid",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 484,
+            "speedMps": 6,
+            "atMs": 10202
+          },
+          {
+            "id": "Parked",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1520,
+            "speedMps": 0,
+            "atMs": 10202
+          }
+        ],
+        "camera": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 5,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_71000",
+          "label": "Tunnel likely",
+          "score": null,
+          "candidate": "uncertain",
+          "scene": "tunnel",
+          "sceneMargin": 0.03498387336730957,
+          "rawWeather": {
+            "label": "sun/clear",
+            "score": 0.47620725631713867,
+            "candidate": "uncertain",
+            "durationMs": 174.4
+          },
+          "durationMs": 174.4,
+          "mode": "local",
+          "frame": "input",
+          "capturedMs": 10202,
+          "imageHash": "d98902e348130ba45a2f289d8f70272e1031e2e8addebf44382dc79ade46daa2",
+          "observedAt": null
+        },
+        "sensor": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 5,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_71000",
+          "visibilityM": 920,
+          "stationReport": null,
+          "observedAt": null,
+          "sourceMode": "recording",
+          "unit": "m",
+          "capturedMs": 10202
+        },
+        "issuedFor": [
+          "Quartz"
+        ]
+      },
+      "output": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 5,
+        "evidence": "UNKNOWN",
+        "expiresMs": 16202,
+        "decisions": [
+          {
+            "vehicle": "River",
+            "reason": "OPPOSITE_DIRECTION",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Quartz",
+            "reason": "UNKNOWN",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Orchid",
+            "reason": "PASSED_ZONE",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Parked",
+            "reason": "NOT_APPROACHING",
+            "action": "SUPPRESS"
+          }
+        ]
+      }
+    },
+    {
+      "sample": 4,
+      "input": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 4,
+        "offsetMs": 64000,
+        "zone": {
+          "id": "recorded-road",
+          "direction": "S",
+          "startM": 950,
+          "endM": 1140,
+          "rangeM": 1500
+        },
+        "nowMs": 8155,
+        "vehicles": [
+          {
+            "id": "River",
+            "segment": "recorded-road",
+            "direction": "N",
+            "m": 628,
+            "speedMps": 7,
+            "atMs": 8014
+          },
+          {
+            "id": "Quartz",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1422,
+            "speedMps": 12,
+            "atMs": 8014
+          },
+          {
+            "id": "Orchid",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 526,
+            "speedMps": 6,
+            "atMs": 8014
+          },
+          {
+            "id": "Parked",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1520,
+            "speedMps": 0,
+            "atMs": 8014
+          }
+        ],
+        "camera": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 4,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_64000",
+          "label": "foggy/hazy",
+          "score": 0.9759390354156494,
+          "candidate": "fog_haze",
+          "durationMs": 144.7,
+          "sceneMargin": -0.055014580488204956,
+          "mode": "local",
+          "frame": "input",
+          "capturedMs": 8014,
+          "imageHash": "e54d2ffbd5c9039311394a333efe47533f2c07bcaafebc31ebabc27f062636e1",
+          "observedAt": null
+        },
+        "sensor": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 4,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_64000",
+          "visibilityM": 145,
+          "stationReport": null,
+          "observedAt": null,
+          "sourceMode": "recording",
+          "unit": "m",
+          "capturedMs": 8014
+        },
+        "issuedFor": [
+          "Quartz"
+        ]
+      },
+      "output": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 4,
+        "evidence": "CONFIRMED",
+        "expiresMs": 14014,
+        "decisions": [
+          {
+            "vehicle": "River",
+            "reason": "OPPOSITE_DIRECTION",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Quartz",
+            "reason": "ALREADY_ISSUED",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Orchid",
+            "reason": "PASSED_ZONE",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Parked",
+            "reason": "NOT_APPROACHING",
+            "action": "SUPPRESS"
+          }
+        ]
+      }
+    },
+    {
+      "sample": 3,
+      "input": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 3,
+        "offsetMs": 60250,
+        "zone": {
+          "id": "recorded-road",
+          "direction": "S",
+          "startM": 950,
+          "endM": 1140,
+          "rangeM": 1500
+        },
+        "nowMs": 5750,
+        "vehicles": [
+          {
+            "id": "River",
+            "segment": "recorded-road",
+            "direction": "N",
+            "m": 601.75,
+            "speedMps": 7,
+            "atMs": 5608
+          },
+          {
+            "id": "Quartz",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1467,
+            "speedMps": 12,
+            "atMs": 5608
+          },
+          {
+            "id": "Orchid",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 548.5,
+            "speedMps": 6,
+            "atMs": 5608
+          },
+          {
+            "id": "Parked",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1520,
+            "speedMps": 0,
+            "atMs": 5608
+          }
+        ],
+        "camera": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 3,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_60250",
+          "label": "foggy/hazy",
+          "score": 0.9759489297866821,
+          "candidate": "fog_haze",
+          "durationMs": 135.2,
+          "sceneMargin": -0.05368225276470184,
+          "mode": "local",
+          "frame": "input",
+          "capturedMs": 5608,
+          "imageHash": "594352a813ea3de48ab2cc3fd2b64db9160f562da5efdca630ac3425adf0fd02",
+          "observedAt": null
+        },
+        "sensor": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 3,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_60250",
+          "visibilityM": 145,
+          "stationReport": null,
+          "observedAt": null,
+          "sourceMode": "recording",
+          "unit": "m",
+          "capturedMs": 5608
+        },
+        "issuedFor": []
+      },
+      "output": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 3,
+        "evidence": "CONFIRMED",
+        "expiresMs": 11608,
+        "decisions": [
+          {
+            "vehicle": "River",
+            "reason": "OPPOSITE_DIRECTION",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Quartz",
+            "reason": "APPROACHING",
+            "action": "WARN"
+          },
+          {
+            "vehicle": "Orchid",
+            "reason": "PASSED_ZONE",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Parked",
+            "reason": "NOT_APPROACHING",
+            "action": "SUPPRESS"
+          }
+        ]
+      }
+    },
+    {
+      "sample": 2,
+      "input": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 2,
+        "offsetMs": 26000,
+        "zone": {
+          "id": "recorded-road",
+          "direction": "S",
+          "startM": 950,
+          "endM": 1140,
+          "rangeM": 1500
+        },
+        "nowMs": 3639,
+        "vehicles": [
+          {
+            "id": "River",
+            "segment": "recorded-road",
+            "direction": "N",
+            "m": 362,
+            "speedMps": 7,
+            "atMs": 3483
+          },
+          {
+            "id": "Quartz",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1878,
+            "speedMps": 12,
+            "atMs": 3483
+          },
+          {
+            "id": "Orchid",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 754,
+            "speedMps": 6,
+            "atMs": 3483
+          },
+          {
+            "id": "Parked",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1520,
+            "speedMps": 0,
+            "atMs": 3483
+          }
+        ],
+        "camera": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 2,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_26000",
+          "label": "foggy/hazy",
+          "score": 0.9764255881309509,
+          "candidate": "fog_haze",
+          "durationMs": 135.3,
+          "sceneMargin": -0.05157279968261719,
+          "mode": "local",
+          "frame": "input",
+          "capturedMs": 3483,
+          "imageHash": "10da0d33645a71d093f95891f100990684191f5031b3eff675c29bba113a6279",
+          "observedAt": null
+        },
+        "sensor": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 2,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_26000",
+          "visibilityM": 920,
+          "stationReport": null,
+          "observedAt": null,
+          "sourceMode": "recording",
+          "unit": "m",
+          "capturedMs": 3483
+        },
+        "issuedFor": []
+      },
+      "output": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 2,
+        "evidence": "CONFLICT",
+        "expiresMs": 9483,
+        "decisions": [
+          {
+            "vehicle": "River",
+            "reason": "OPPOSITE_DIRECTION",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Quartz",
+            "reason": "CONFLICT",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Orchid",
+            "reason": "PASSED_ZONE",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Parked",
+            "reason": "NOT_APPROACHING",
+            "action": "SUPPRESS"
+          }
+        ]
+      }
+    },
+    {
+      "sample": 1,
+      "input": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 1,
+        "offsetMs": 4250,
+        "zone": {
+          "id": "recorded-road",
+          "direction": "S",
+          "startM": 950,
+          "endM": 1140,
+          "rangeM": 1500
+        },
+        "nowMs": 155,
+        "vehicles": [
+          {
+            "id": "River",
+            "segment": "recorded-road",
+            "direction": "N",
+            "m": 209.75,
+            "speedMps": 7,
+            "atMs": 0
+          },
+          {
+            "id": "Quartz",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 2139,
+            "speedMps": 12,
+            "atMs": 0
+          },
+          {
+            "id": "Orchid",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 884.5,
+            "speedMps": 6,
+            "atMs": 0
+          },
+          {
+            "id": "Parked",
+            "segment": "recorded-road",
+            "direction": "S",
+            "m": 1520,
+            "speedMps": 0,
+            "atMs": 0
+          }
+        ],
+        "camera": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 1,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_4250",
+          "label": "Tunnel likely",
+          "score": null,
+          "candidate": "uncertain",
+          "scene": "tunnel",
+          "sceneMargin": 0.02501964569091797,
+          "rawWeather": {
+            "label": "sun/clear",
+            "score": 0.4764292538166046,
+            "candidate": "uncertain",
+            "durationMs": 138.7
+          },
+          "durationMs": 138.7,
+          "mode": "local",
+          "frame": "input",
+          "capturedMs": 0,
+          "imageHash": "5208b07d43b8830e91cf9916504a73ac61f6380287bf9a62aaaf8c99deb4fc12",
+          "observedAt": null
+        },
+        "sensor": {
+          "run": "92636aad61944deb",
+          "episode": "fog1",
+          "sample": 1,
+          "segment": "recorded-road",
+          "direction": "S",
+          "sourceId": "clip_4250",
+          "visibilityM": 920,
+          "stationReport": null,
+          "observedAt": null,
+          "sourceMode": "recording",
+          "unit": "m",
+          "capturedMs": 0
+        },
+        "issuedFor": []
+      },
+      "output": {
+        "run": "92636aad61944deb",
+        "episode": "fog1",
+        "sample": 1,
+        "evidence": "UNKNOWN",
+        "expiresMs": 6000,
+        "decisions": [
+          {
+            "vehicle": "River",
+            "reason": "OPPOSITE_DIRECTION",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Quartz",
+            "reason": "UNKNOWN",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Orchid",
+            "reason": "PASSED_ZONE",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "Parked",
+            "reason": "NOT_APPROACHING",
+            "action": "SUPPRESS"
+          }
+        ]
+      }
+    }
+  ],
+  "matchMode": null,
+  "sourceArchive": null,
+  "matchedPoints": null,
+  "events": [
+    {
+      "ms": 11672,
+      "message": "S05 · 0 authorized · 4 suppressed"
+    },
+    {
+      "ms": 11672,
+      "message": "S05 · Policy · UNKNOWN"
+    },
+    {
+      "ms": 11233,
+      "message": "Cab Quartz · playback ended"
+    },
+    {
+      "ms": 10202,
+      "message": "Video 71s · visibility 920 m · 4 vehicles"
+    },
+    {
+      "ms": 9452,
+      "message": "S04 · 0 authorized · 4 suppressed"
+    },
+    {
+      "ms": 9452,
+      "message": "S04 · Policy · CONFIRMED"
+    },
+    {
+      "ms": 8014,
+      "message": "Video 64s · visibility 145 m · 4 vehicles"
+    },
+    {
+      "ms": 7186,
+      "message": "Cab Quartz · playback started"
+    },
+    {
+      "ms": 7047,
+      "message": "S03 · 1 authorized · 3 suppressed · Quartz"
+    },
+    {
+      "ms": 7047,
+      "message": "S03 · Policy · CONFIRMED"
+    },
+    {
+      "ms": 5608,
+      "message": "Video 60.25s · visibility 145 m · 4 vehicles"
+    },
+    {
+      "ms": 4905,
+      "message": "S02 · 0 authorized · 4 suppressed"
+    },
+    {
+      "ms": 4905,
+      "message": "S02 · Policy · CONFLICT"
+    },
+    {
+      "ms": 3500,
+      "message": "Video 26s · visibility 920 m · 4 vehicles"
+    },
+    {
+      "ms": 1452,
+      "message": "S01 · 0 authorized · 4 suppressed"
+    },
+    {
+      "ms": 1436,
+      "message": "S01 · Policy · UNKNOWN"
+    },
+    {
+      "ms": 0,
+      "message": "Video 4.25s · visibility 920 m · 4 vehicles"
+    },
+    {
+      "ms": 0,
+      "message": "Replay started · local"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 name: Deploy site to GitHub Pages
 # Publishes the story (/) and the dispatcher console (/console/) as a static site.
-# The console needs the local FastAPI + SAM stack for live replays; on Pages it loads and shows "SAM offline".
+# The console needs the local FastAPI + SAM stack for live replays; on Pages it explains where to run the live replay.
 on:
   push:
     branches: [main]

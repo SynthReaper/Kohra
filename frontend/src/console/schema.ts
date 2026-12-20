@@ -92,6 +92,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recordings/format": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Format */
+        get: operations["recording_format_api_recordings_format_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recordings/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Recording */
+        post: operations["check_recording_api_recordings_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inputs": {
         parameters: {
             query?: never;
@@ -215,6 +249,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Archive */
+        Archive: {
+            /** Videosha256 */
+            videoSha256: string;
+            /** Videostartutcms */
+            videoStartUtcMs: number;
+            /** Videosource */
+            videoSource: string;
+            /** Gpssource */
+            gpsSource: string;
+            /** Cameravehicle */
+            cameraVehicle: string;
+            /** Frames */
+            frames: components["schemas"]["Frame"][];
+            /** Gps */
+            gps: components["schemas"]["Fix"][];
+            station: components["schemas"]["Station"];
+            /** Route */
+            route: components["schemas"]["Location"][];
+        };
         /** CameraFrame */
         CameraFrame: {
             /** Image */
@@ -232,6 +286,35 @@ export interface components {
              */
             action: "release" | "cut" | "restore" | "duplicate";
         };
+        /** Coverage */
+        Coverage: {
+            /** Radiusm */
+            radiusM: number;
+            /** Source */
+            source: string;
+        };
+        /** Fix */
+        Fix: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Id */
+            id: string;
+            /** Observedat */
+            observedAt: number;
+            /** Speedmps */
+            speedMps?: number | null;
+            /** Direction */
+            direction?: ("N" | "S") | null;
+        };
+        /** Frame */
+        Frame: {
+            /** Cameraat */
+            cameraAt: number;
+            /** Offsetms */
+            offsetMs: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -239,6 +322,7 @@ export interface components {
         };
         /** Input */
         Input: {
+            submission?: components["schemas"]["Submission"] | null;
             /** Stationat */
             stationAt?: number | null;
             /** Requestid */
@@ -252,6 +336,13 @@ export interface components {
             /** Monitor */
             monitor: string;
             observation: components["schemas"]["Observation"];
+        };
+        /** Location */
+        Location: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
         };
         /** Observation */
         Observation: {
@@ -288,6 +379,18 @@ export interface components {
             /** Observedat */
             observedAt?: number | null;
         };
+        /** Preflight */
+        Preflight: {
+            submission: components["schemas"]["Submission"];
+            zone: components["schemas"]["Zone"];
+        };
+        /** Reading */
+        Reading: {
+            /** Sensorat */
+            sensorAt: number;
+            /** Visibilitym */
+            visibilityM: number;
+        };
         /** Receipt */
         Receipt: {
             /**
@@ -322,6 +425,43 @@ export interface components {
              * @enum {string}
              */
             scene: "fog" | "mist" | "highway";
+        };
+        /** Station */
+        Station: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            coverage?: components["schemas"]["Coverage"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "roadside" | "weather" | "airport";
+            /** Source */
+            source: string;
+            /** Road */
+            road?: string | null;
+            /** Direction */
+            direction?: ("N" | "S") | null;
+            /** Readings */
+            readings: components["schemas"]["Reading"][];
+        };
+        /** Submission */
+        Submission: {
+            /**
+             * Mode
+             * @default strict
+             * @enum {string}
+             */
+            mode: "strict" | "coverage";
+            archive: components["schemas"]["Archive"];
+            /** Selectedsha256 */
+            selectedSha256: string;
+            /** Durationms */
+            durationMs: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -471,6 +611,59 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Start"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recording_format_api_recordings_format_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    check_recording_api_recordings_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preflight"];
             };
         };
         responses: {

@@ -1,17 +1,28 @@
+import type { readRoute } from "./route";
 import type { Input, Vehicle } from "./client";
 export type Point = {
+  cameraAt?: number;
+  sensorAt?: number;
   offsetMs: number;
   visibilityM: number;
   vehicles: Vehicle[];
 };
-export type Recording = { file: File; points: Point[]; realtime?: boolean };
+export type Recording = {
+  archiveRoute?: ReturnType<typeof readRoute>;
+  file: File;
+  points: Point[];
+  realtime?: boolean;
+};
 export const header = "seconds,visibilityM,id,direction,m,speedMps";
 export function parseTrace(csv: string, duration: number, segment: string) {
   const lines = csv.trim().split(/\r?\n/);
   if (lines.shift()?.trim() !== header)
     throw Error("Expected CSV columns " + header);
   const points: Point[] = [];
-  const last = new Map<string, { offsetMs: number; m: number }>();
+  const last = new Map<
+    string,
+    { offsetMs: number; m: number; direction: string }
+  >();
   for (const [index, line] of lines.entries()) {
     const cells = line.split(",").map((v) => v.trim());
     const [time, visibility, id, direction, position, speed] = cells;
@@ -65,7 +76,12 @@ export function parseTrace(csv: string, duration: number, segment: string) {
         id +
           " moves faster than 80 m/s between timestamps. Check units and positions.",
       );
-    last.set(id, { offsetMs, m });
+    if (
+      previous?.direction === direction &&
+      (m - previous.m) * (direction === "N" ? 1 : -1) < -1
+    )
+      throw fail(id + " displacement contradicts direction.");
+    last.set(id, { offsetMs, m, direction });
     point.vehicles.push({ id, segment, direction, m, speedMps });
   }
   if (!points.length) throw Error("Add at least one measurement.");
@@ -79,14 +95,23 @@ export async function readFrame(
   return {
     ...point,
     sourceId: "clip_" + point.offsetMs,
-    image: await readImage(file, point.offsetMs),
+    image: await readImage(file, point.offsetMs, point.cameraAt != null),
   };
 }
 
-export async function readImage(file: File, offsetMs: number) {
+export async function readImage(
+  file: File,
+  offsetMs: number,
+  exact = false,
+  checkOnly = false,
+) {
   const video = document.createElement("video");
   const src = URL.createObjectURL(file);
   video.muted = true;
+  if (exact && !video.requestVideoFrameCallback) {
+    URL.revokeObjectURL(src);
+    throw Error("Use a browser that exposes video frame timestamps.");
+  }
   try {
     await new Promise<void>((resolve, reject) => {
       const fail = () => {
@@ -98,14 +123,29 @@ export async function readImage(file: File, offsetMs: number) {
       const timer = setTimeout(fail, 12000);
       video.onerror = fail;
       video.onloadedmetadata = () => {
-        video.currentTime = offsetMs / 1000;
+        if (exact) {
+          video.requestVideoFrameCallback((_, frame) => {
+            clearTimeout(timer);
+            if (Math.round(frame.mediaTime * 1000) !== offsetMs)
+              reject(
+                Error(
+                  "Decoded frame timestamp differs from the source manifest.",
+                ),
+              );
+            else resolve();
+          });
+        }
+        // Seek just inside the millisecond-rounded presentation interval.
+        video.currentTime = (offsetMs + (exact ? 0.5 : 0)) / 1000;
       };
       video.onseeked = () => {
+        if (exact) return;
         clearTimeout(timer);
         resolve();
       };
       video.src = src;
     });
+    if (checkOnly) return "";
     const canvas = document.createElement("canvas");
     const scale = Math.min(
       1,
@@ -137,6 +177,12 @@ export async function readImage(file: File, offsetMs: number) {
     video.load();
     URL.revokeObjectURL(src);
   }
+}
+
+// The video can outlast its track. Preserve the last fix for review only.
+export function pastTrack(points: Point[], ms: number) {
+  const last = points.at(-1);
+  return !last || ms > last.offsetMs;
 }
 
 // Display only. Do not create observations between actual CSV timestamps.

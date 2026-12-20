@@ -1,5 +1,5 @@
 import { drawCap, drawDrift, mountSnow } from "../shared/snow";
-import { extent, replayHorizon } from "./extent";
+import { extent, replayHorizon, scriptedFleet } from "./extent";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -29,7 +29,7 @@ import "@fontsource-variable/inter";
 import { History as AuditHistory } from "./History";
 import { VideoInput } from "./VideoInput";
 import { useMediaTime } from "./playback";
-import { fleetAt, readFrame, type Recording } from "./recording";
+import { fleetAt, pastTrack, readFrame, type Recording } from "./recording";
 import { Inspect } from "./Inspect";
 import {
   Map as MapIcon,
@@ -58,9 +58,10 @@ const reasons: Record<string, string> = {
   OPPOSITE_DIRECTION: "Opposite direction",
   PASSED_ZONE: "Past the zone",
   CONFLICT: "Conflicting readings",
-  ALREADY_ISSUED: "Already warned",
+  ALREADY_ISSUED: "Already authorized",
   NO_CONFIRMED_FOG: "No confirmed fog",
   UNKNOWN: "Uncertain evidence",
+  DEADLINE_PASSED: "Playback window closed",
   IN_ZONE: "Inside zone",
 };
 const statuses: Record<string, string> = {
@@ -116,6 +117,7 @@ function App() {
     [age, setAge] = useState(0),
     [err, error] = useState(""),
     [model, setModel] = useState("warming"),
+    [execution, setExecution] = useState("sam"),
     [sam, policy] = useState("warming");
   const [mode, setMode] = useState<Settings["mode"]>("local"),
     [scene, setScene] = useState<keyof typeof scenes>("fog");
@@ -145,6 +147,8 @@ function App() {
             );
             return;
           }
+          setExecution(h.execution ?? "sam");
+          if (h.vision === "disabled") setMode("saved");
           setModel(h.vision);
           policy(h.policy);
         })
@@ -164,17 +168,41 @@ function App() {
     if (panel) dialog.current?.showModal();
     else dialog.current?.close();
   }, [panel]);
-  const stale = !!s && (s.nowMs - s.capturedMs + age >= 6000 || age >= 2000);
+  const [base, load] = useState<Awaited<ReturnType<typeof preview>>>();
+  const device = s?.scene === "stream";
+  const recording = s?.scene === "recording";
+  const inspection = s?.scene === "inspection" || device || recording;
+  const horizon = base ? replayHorizon(base.zone, base.vehicles) : 0;
+  const complete = !!s && !inspection && !!horizon && s.nowMs >= horizon * 1000;
+  useEffect(() => {
+    if (complete && p.state?.id === s?.id) p.stop();
+  }, [complete, p, s?.id]);
+  const stale =
+    complete || (!!s && (s.nowMs - s.capturedMs + age >= 6000 || age >= 2000));
   const last = s?.events.find((e) => e.message.endsWith("· CONFIRMED"));
   const status = stale ? "UNKNOWN" : (s?.status ?? "READY");
 
-  const active = !!s && !p.stopped;
+  const active = !!s && !p.stopped && !complete;
+  const policyLabel =
+    execution === "embedded"
+      ? "Embedded policy"
+      : execution === "lambda"
+        ? "AWS Lambda"
+        : "AWS SAM · Lambda";
+  async function enableOrContinue() {
+    if (p.armed) return;
+    try {
+      await p.arm();
+      arm(true);
+    } catch {
+      error("Audio unavailable. Analysis will continue silently.");
+    }
+  }
   const start = async () => {
     wait(true);
     error("");
     try {
-      if (!p.armed) await p.arm();
-      arm(true);
+      await enableOrContinue();
       p.stop();
       p.guided = guided;
       p.block = block;
@@ -199,7 +227,6 @@ function App() {
   const disabled =
     busy || sam !== "ready" || (mode === "local" && model !== "ready");
   const elapsed = s ? Math.min(6000, s.nowMs - s.capturedMs + age) : 0;
-  const [base, load] = useState<Awaited<ReturnType<typeof preview>>>();
   useEffect(() => {
     preview()
       .then(load)
@@ -209,11 +236,9 @@ function App() {
     [inputPhoto, photo] = useState(""),
     [query, filter] = useState("");
   const zone = s?.zone ?? base?.zone;
-  const device = s?.scene === "stream";
   const [record, setRecord] = useState<Recording>(),
     [paused, pause] = useState(false),
     [videoMode, videoTab] = useState(false);
-  const recording = s?.scene === "recording";
   const video = useRef<HTMLVideoElement>(null);
   const playback = useMemo(
     () => (recording && record?.realtime ? { clip: record, video } : undefined),
@@ -221,12 +246,16 @@ function App() {
   );
   const mediaMs = useMediaTime(playback, 80);
   const [ended, finish] = useState(false);
+  const finalPositions =
+    playback && (ended || pastTrack(playback.clip.points, mediaMs));
   const vehicles = playback
     ? fleetAt(
         playback.clip.points,
         Math.max(mediaMs, playback.clip.points[0].offsetMs),
       )
-    : (s?.vehicles ?? base?.vehicles ?? []);
+    : s && !inspection
+      ? scriptedFleet(s.vehicles, s.nowMs)
+      : (s?.vehicles ?? base?.vehicles ?? []);
   const next = playback?.clip.points[s?.sample ?? 0];
   const due = !playback || (!!next && mediaMs >= next.offsetMs);
   // Dense CSV files can outpace the local model. Hold the media clock at
@@ -242,7 +271,10 @@ function App() {
       if (
         el.paused ||
         el.ended ||
-        el.currentTime * 1000 < (state.offsetMs ?? 0)
+        pastTrack(playback.clip.points, el.currentTime * 1000) ||
+        el.currentTime * 1000 < (state.offsetMs ?? 0) ||
+        (state.matchedUtcMs != null &&
+          el.currentTime * 1000 - (state.offsetMs ?? 0) >= 2000)
       )
         return false;
       const cab = fleetAt(playback.clip.points, el.currentTime * 1000).find(
@@ -283,9 +315,8 @@ function App() {
       active = false;
     };
   }, [playback, paused, buffering, ended, s?.error]);
-  const inspection = s?.scene === "inspection" || device || recording;
   const [inputFleet, storeFleet] = useState<Vehicle[]>([]);
-  const horizon = replayHorizon(s?.nowMs ?? 0);
+
   const scale = useMemo(() => {
     if (!zone) return undefined;
     if (recording && record)
@@ -316,7 +347,11 @@ function App() {
   const dist = (v: Vehicle) =>
     !zone ? 0 : zone.direction === "N" ? zone.startM - v.m : v.m - zone.endM;
   const title = recording
-    ? "Recording review"
+    ? s?.matchedUtcMs
+      ? s.matchMode === "coverage"
+        ? "Coverage match"
+        : "Strict match"
+      : "CSV simulation"
     : device
       ? "Sensor capture"
       : s?.station
@@ -343,6 +378,7 @@ function App() {
     if (
       !playback &&
       warn?.sample === s.sample &&
+      !warn.expired &&
       warn.started === null &&
       warn.blocked === null &&
       !stale
@@ -380,6 +416,7 @@ function App() {
     s?.error,
     busy,
     warn?.started,
+    warn?.expired,
     warn?.blocked,
     stale,
     p,
@@ -393,8 +430,7 @@ function App() {
     wait(true);
     error("");
     try {
-      if (!p.armed) await p.arm();
-      arm(true);
+      await enableOrContinue();
       p.stop();
       p.guided = false;
       p.block = false;
@@ -471,10 +507,10 @@ function App() {
               videoTab(false);
               show("Evidence inputs");
             }}
-            disabled={!base || busy || sam !== "ready"}
+            disabled={!base || busy || sam !== "ready" || model === "disabled"}
           >
             <ScanLine />
-            Sensor inputs
+            {model === "disabled" ? "Saved replay only" : "Sensor inputs"}
           </button>
           <button
             title="Replay settings"
@@ -493,7 +529,9 @@ function App() {
               <span className="shield">{inspection ? "TEST" : "NH 44"}</span>{" "}
               {inspection ? "Custom zone" : "Haryana"} <ChevronRight />{" "}
               {recording
-                ? "CSV fleet"
+                ? s?.matchedUtcMs
+                  ? "GPS fleet"
+                  : "CSV fleet"
                 : inspection
                   ? "Simulated fleet"
                   : "Scripted fleet replay"}
@@ -532,7 +570,7 @@ function App() {
                 ? "Starting…"
                 : disabled
                   ? sam !== "ready"
-                    ? "SAM " + sam
+                    ? "Policy " + sam
                     : "Model " + model
                   : s && !inspection
                     ? "Restart replay"
@@ -540,6 +578,16 @@ function App() {
             </button>
           </div>
         </div>
+        {sam === "offline" && BASE !== "/" && (
+          <div role="alert">
+            <span>
+              Static preview. Live replay needs the Kohra server.{" "}
+              <a href="https://github.com/SynthReaper/Kohra/blob/main/JUDGING.md">
+                Watch the demo or run it locally
+              </a>
+            </span>
+          </div>
+        )}
         {err && (
           <div role="alert">
             {err}
@@ -558,7 +606,17 @@ function App() {
                 <span className="rule" />
                 <span className="hint">{vehicles.length} vehicles</span>
                 <span className="spacer" />
-                <span role="status" className={"status " + status}>
+                <span
+                  role="status"
+                  className={"status " + status}
+                  title={
+                    status === "CONFLICT"
+                      ? "Camera and visibility sensor disagree. Warning withheld."
+                      : status === "UNKNOWN" && !s?.feed
+                        ? "Feed disconnected. The last evidence expired."
+                        : undefined
+                  }
+                >
                   {s?.station && status === "CONFIRMED"
                     ? "Simulated fog"
                     : statuses[status]}
@@ -566,7 +624,9 @@ function App() {
               </div>
               {zone && scale && (
                 <Corridor
+                  runId={s?.id}
                   playback={playback}
+                  archiveRoute={recording ? record?.archiveRoute : undefined}
                   animate={!!s && !inspection && !reduced}
                   extent={scale}
                   vehicles={vehicles}
@@ -584,7 +644,7 @@ function App() {
                     recording
                       ? playback
                         ? "Video playback time"
-                        : "Video timestamp of this CSV sample"
+                        : "Video timestamp of this sample"
                       : "Processing time since start"
                   }
                 >
@@ -594,7 +654,11 @@ function App() {
                     : stamp(s?.nowMs ?? 0)}
                 </span>
                 <div className="spacer" />
-                {inspection ? (
+                {complete ? (
+                  <button onClick={() => show("Event log")}>
+                    Replay complete · View log
+                  </button>
+                ) : inspection ? (
                   <button onClick={trace}>
                     <Download />
                     Export analysis
@@ -694,7 +758,9 @@ function App() {
                   <span>
                     <Eye />
                     {recording
-                      ? "CSV visibility"
+                      ? s?.matchedUtcMs
+                        ? "Station visibility"
+                        : "CSV visibility"
                       : device
                         ? "Device visibility"
                         : s?.station
@@ -751,6 +817,7 @@ function App() {
             <strong>
               {record.file.name} · {playback ? "Sample " : ""}
               {stamp(s.offsetMs ?? 0)}
+              {finalPositions && " · Track ended · Last known positions"}
             </strong>
             <span>
               Frame {s.sample} of {record.points.length} ·{" "}
@@ -811,9 +878,9 @@ function App() {
               {s?.decisions.length ? (
                 <button
                   className="plain trace"
-                  onClick={() => show("Lambda decision")}
+                  onClick={() => show("Policy decision")}
                 >
-                  AWS SAM · Lambda <ChevronRight />
+                  {policyLabel} <ChevronRight />
                 </button>
               ) : (
                 <span className="hint">
@@ -835,11 +902,13 @@ function App() {
               <span>Vehicle</span>
               <span>Direction</span>
               <span>
-                {playback
-                  ? "Interpolated"
-                  : recording || device
-                    ? "Recorded position"
-                    : "Position"}
+                {finalPositions
+                  ? "Last known"
+                  : playback
+                    ? "Interpolated"
+                    : recording || device
+                      ? "Recorded position"
+                      : "Position"}
               </span>
               <span>{stale ? "Last decision" : "Decision"}</span>
               <span>Playback</span>
@@ -945,7 +1014,9 @@ function App() {
                             ? "Blocked"
                             : rec
                               ? s?.monitor === v.id
-                                ? "Unconfirmed"
+                                ? rec.expired
+                                  ? "Expired"
+                                  : "Unconfirmed"
                                 : "Unmonitored"
                               : "Silent"}
                       </span>
@@ -959,10 +1030,14 @@ function App() {
                 <ShieldCheck />
                 <b>
                   {warn.started != null
-                    ? "Aage ghana kohra hai. · Dense fog ahead"
+                    ? warn.late
+                      ? "Late start receipt - timing unverified"
+                      : "Aage ghana kohra hai. · Dense fog ahead"
                     : warn.blocked != null
                       ? "Audio blocked"
-                      : "Awaiting playback receipt"}
+                      : warn.expired
+                        ? "Expired · no start receipt"
+                        : "Awaiting playback receipt"}
                 </b>
                 <span>
                   Input to playback{" "}
@@ -979,21 +1054,29 @@ function App() {
         <footer>
           <span>
             <Activity />
-            {playback
-              ? "Real-time video / interpolated CSV positions / AI at sample times"
-              : recording
-                ? "Recorded frames · CSV measurements"
-                : inspection
-                  ? device
-                    ? "Camera + serial input · simulated fleet"
-                    : s?.station
-                      ? "Airport observation + unrelated photo · simulation only"
-                      : "Photo inspection · simulated motion"
-                  : guided
-                    ? s?.feed === false
-                      ? "Evidence offline · simulated vehicles keep moving"
-                      : "Guided replay · automatic duplicate and feed cut"
-                    : "Manual replay controls"}{" "}
+            {complete
+              ? "Replay complete · Final positions"
+              : s?.matchedUtcMs
+                ? (s.matchMode === "coverage"
+                    ? "Station coverage · "
+                    : "Exact GPS and sensor · ") +
+                  new Date(s.matchedUtcMs).toISOString() +
+                  " · local playback"
+                : playback
+                  ? "CSV simulation · interpolated positions · AI at sample times"
+                  : recording
+                    ? "Recorded frames · CSV simulation"
+                    : inspection
+                      ? device
+                        ? "Camera + serial input · simulated fleet"
+                        : s?.station
+                          ? "Airport observation + unrelated photo · simulation only"
+                          : "Photo inspection · simulated motion"
+                      : guided
+                        ? s?.feed === false
+                          ? "Evidence offline · simulated vehicles keep moving"
+                          : "Guided replay · automatic duplicate and feed cut"
+                        : "Manual replay controls"}{" "}
             ·{" "}
             {(s?.mode ?? mode) === "local"
               ? "Local inference"
@@ -1093,9 +1176,11 @@ function App() {
             </p>
             {s && <button onClick={trace}>Export audit JSON</button>}
           </div>
-        ) : panel === "Lambda decision" && s ? (
+        ) : panel === "Policy decision" && s ? (
           <div className="options">
-            <small>POST /evaluate · SAM LOCAL</small>
+            <small>
+              {execution === "sam" ? "POST /evaluate · SAM LOCAL" : policyLabel}
+            </small>
             <h3>
               Run {s.id} · S{String(s.sample).padStart(2, "0")}
             </h3>
@@ -1108,6 +1193,24 @@ function App() {
               {s.mode === "local" ? "Model time" : "Lookup time"}{" "}
               {s.camera?.durationMs} ms
             </p>
+            {!!s.comparison?.length && (
+              <section
+                className="comparison"
+                aria-label="Visibility comparison"
+              >
+                <strong>What if visibility changed?</strong>
+                <div>
+                  {s.comparison.map((item) => (
+                    <span key={item.visibilityM}>
+                      <b>{item.visibilityM} m</b>
+                      {statuses[item.status] ?? item.status}
+                    </span>
+                  ))}
+                </div>
+                Same camera sample. Only the visibility reading changes in this
+                comparison. No audio is triggered.
+              </section>
+            )}
             {s.decisions.map((row) => (
               <p key={row.vehicle}>
                 Cab {row.vehicle} · <b>{row.action}</b>
@@ -1122,6 +1225,7 @@ function App() {
               Historical decisions stay visible after the evidence expires. Only
               a separate browser receipt confirms playback.
             </p>
+            <button onClick={trace}>Export audit JSON</button>
           </div>
         ) : panel === "Replay settings" ? (
           <div className="options">
@@ -1132,7 +1236,9 @@ function App() {
                 onChange={(e) => setMode(e.target.value as Settings["mode"])}
                 disabled={active}
               >
-                <option value="local">Local inference · {model}</option>
+                <option disabled={model === "disabled"} value="local">
+                  Local inference · {model}
+                </option>
                 <option value="saved">Saved predictions</option>
               </select>
             </label>
@@ -1196,11 +1302,12 @@ function App() {
         ) : (
           <div className="options">
             <p>
-              Research prototype. Replay positions and readings are simulated.
-              Airport reports are used only for simulation. Device captures
-              require a separate visibility sensor. Photos illustrate conditions
-              and are not NH-44 camera footage. The model combines fog and haze.
-              Playback confirmation does not prove a person heard the clip.
+              Research prototype. Guided replays and plain CSV imports are
+              simulations. Airport reports are used only for simulation. Device
+              captures require a separate visibility sensor. Photos illustrate
+              conditions and are not NH-44 camera footage. The model combines
+              fog and haze. Playback confirmation does not prove a person heard
+              the clip.
             </p>
             <p>
               Each test covers only the selected carriageway. A missing warning

@@ -2,20 +2,25 @@
 
 import asyncio
 import json
+import math
 import sqlite3
 import time
 from pathlib import Path
 from uuid import uuid4
 
-import httpx
-
 from policy.decision import route
+from replay.transport import invoke
 from vision.model import predict, uploaded
 
 SCENE = json.loads(
     (Path(__file__).resolve().parents[1] / "scenarios/nh44.json").read_text()
 )
 ZONE = SCENE["zone"]
+RECEIPT_UPDATES = {
+    "started": "UPDATE warnings SET started=? WHERE key=?",
+    "ended": "UPDATE warnings SET ended=? WHERE key=?",
+    "blocked": "UPDATE warnings SET blocked=? WHERE key=?",
+}
 
 
 def fleet(ms):
@@ -54,13 +59,6 @@ def database(path):
     return db
 
 
-async def invoke(data):
-    async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
-        response = await client.post("http://127.0.0.1:3011/evaluate", json=data)
-        response.raise_for_status()
-        return response.json()
-
-
 class Run:
     def __init__(self, db, mode, session, scene="fog", clock=time.monotonic):
         self.db, self.mode, self.session, self.scene = db, mode, session, scene
@@ -69,6 +67,7 @@ class Run:
         self.zone = ZONE
         self.monitor = "A"
         self.station = None
+        self.archive = self.checked = self.match_mode = None
         self.camera_epoch = self.sensor_epoch = None
         self.input_tracks = None
         self.window = 0
@@ -80,6 +79,7 @@ class Run:
         self.offset = None
         self.recorded_positions = {}
         self.issued_positions = {}
+        self.deadlines = {}
         if scene == "stream":
             self.origin -= 10
         self.n = self.duplicates = self.seq = 0
@@ -88,6 +88,7 @@ class Run:
         self.rows, self.commands = [], set()
         self.error = None
         self.last_input = None
+        self.comparison = []
         db.execute("INSERT INTO runs(id,mode) VALUES(?,?)", (self.id, mode))
         self.log("Replay started · " + mode)
 
@@ -105,7 +106,14 @@ class Run:
 
     def warnings(self):
         return [
-            dict(w)
+            dict(
+                w,
+                expired=w["started"] is None
+                and w["blocked"] is None
+                and (w["sample"] != self.n or self.now >= self.deadlines[w["key"]]),
+                late=w["started"] is not None
+                and w["started"] >= self.deadlines[w["key"]],
+            )
             for w in self.db.execute("SELECT * FROM warnings WHERE run=?", (self.id,))
         ]
 
@@ -152,6 +160,13 @@ class Run:
             self.log(f"{source} · duplicate suppressed")
         return bool(changed)
 
+    def bind_archive(self, submission, checked):
+        self.archive, self.checked = submission.archive, checked
+        self.match_mode = submission.mode
+        if self.match_mode == "coverage":
+            # Reserve clock space for observations preceding the first frame.
+            self.origin -= 1.5
+
     def ingest(self, obs, received):
         import hashlib
 
@@ -175,7 +190,15 @@ class Run:
         elif obs.offsetMs is not None:
             raise ValueError("Media timestamps require recording mode")
 
+        if self.checked is not None:
+            actual = obs.model_dump(exclude={"image", "sourceId"})
+            if self.n >= len(self.checked) or actual != self.checked[self.n]:
+                raise ValueError("Frame differs from the checked recording")
+
         def stamp(at, limit):
+            if self.checked is not None:
+                # Preserve source age on the local processing clock.
+                return now - (obs.cameraAt - at)
             if self.scene in ("inspection", "recording"):
                 if at is not None:
                     raise ValueError("Inspection takes untimed snapshots")
@@ -186,7 +209,9 @@ class Run:
 
         ca, sa = stamp(obs.cameraAt, 6000), stamp(obs.sensorAt, 6000)
         if abs(ca - sa) >= 2000 or (
-            self.n and (ca <= self.camera_at or sa <= self.sensor_at)
+            self.n
+            and self.checked is None
+            and (ca <= self.camera_at or sa <= self.sensor_at)
         ):
             raise ValueError("Out-of-order or unpaired evidence")
         tracks = [
@@ -194,18 +219,26 @@ class Run:
             for v in obs.vehicles
         ]
         if self.scene == "recording":
+
+            def position_time(v):
+                return v.observedAt if self.checked is not None else obs.offsetMs
+
             for v in obs.vehicles:
                 previous = self.recorded_positions.get(v.id)
                 if (
                     previous
                     and abs(v.m - previous[1]) * 1000
-                    > 80 * (obs.offsetMs - previous[0]) + 1e-6
+                    > 80 * (position_time(v) - previous[0]) + 1e-6
                 ):
                     raise ValueError(
                         f"{v.id} moves faster than 80 m/s between timestamps"
                     )
+                if previous and v.direction == previous[2]:
+                    delta = (v.m - previous[1]) * (1 if v.direction == "N" else -1)
+                    if delta < -1:
+                        raise ValueError(f"{v.id} displacement contradicts direction")
             self.recorded_positions.update(
-                (v.id, (obs.offsetMs, v.m)) for v in obs.vehicles
+                (v.id, (position_time(v), v.m, v.direction)) for v in obs.vehicles
             )
         self.register(obs.sourceId, signature)
         self.offset = obs.offsetMs
@@ -227,6 +260,8 @@ class Run:
             if self.offset is not None
             else obs.sourceId
         )
+        if self.archive:
+            label += f" · UTC {obs.cameraAt} · {self.match_mode} GPS · {self.archive.station.id}"
         self.log(f"{label} · visibility {obs.visibilityM:g} m · {len(tracks)} vehicles")
         return raw
 
@@ -302,7 +337,11 @@ class Run:
                     if self.sensor_at is not None
                     else self.stamp,
                 ),
-                issuedFor=[w["cab"] for w in self.warnings()],
+                issuedFor=[
+                    w["cab"]
+                    for w in self.warnings()
+                    if w["claimed"] is not None or w["cab"] != self.monitor
+                ],
             )
             self.last_input = data
             self.db.execute(
@@ -334,6 +373,8 @@ class Run:
                 raise ValueError("Invalid evidence")
             positions = {v["id"]: v for v in self.vehicles(self.now)}
             batch = []
+            deadlines = {}
+            issued = {}
             for row in rows:
                 cab = row["vehicle"]
                 reason = route(positions[cab], self.zone, self.now)
@@ -343,8 +384,26 @@ class Run:
                     if reason != "APPROACHING":
                         row.update(action="SUPPRESS", reason=reason)
                         continue
-                    batch.append((f"{self.id}-fog1-{cab}", self.id, cab, n, self.stamp))
-                    self.issued_positions[cab] = positions[cab]
+                    v = positions[cab]
+                    deadline = self.stamp + 6000
+                    if self.scene in ("stream", "recording"):
+                        deadline = min(deadline, v["atMs"] + 2000)
+                    distance = (
+                        self.zone["startM"] - v["m"]
+                        if v["direction"] == "N"
+                        else v["m"] - self.zone["endM"]
+                    )
+                    # Only convert bounded times to avoid overflow at tiny speeds.
+                    seconds = distance / v["speedMps"]
+                    if seconds < 6:
+                        deadline = min(deadline, v["atMs"] + int(seconds * 1000))
+                    if self.now >= deadline:
+                        row.update(action="SUPPRESS", reason="DEADLINE_PASSED")
+                        continue
+                    key = f"{self.id}-fog1-{n}-{cab}"
+                    batch.append((key, self.id, cab, n, self.stamp))
+                    issued[cab] = v
+                    deadlines[key] = deadline
             self.db.execute("BEGIN IMMEDIATE")
             with self.db:
                 self.db.execute(
@@ -352,24 +411,30 @@ class Run:
                     (json.dumps(res), self.id, n),
                 )
                 self.db.executemany(
-                    "INSERT OR IGNORE INTO warnings(key,run,cab,sample,captured) VALUES(?,?,?,?,?)",
+                    """INSERT INTO warnings(key,run,cab,sample,captured) VALUES(?,?,?,?,?)
+                    ON CONFLICT(run,cab) DO UPDATE SET key=excluded.key,
+                    sample=excluded.sample, captured=excluded.captured
+                    WHERE warnings.claimed IS NULL""",
                     batch,
                 )
+            self.issued_positions.update(issued)
+            self.deadlines.update(deadlines)
+            self.comparison = res.get("comparison", [])
             self.state, self.rows = res["evidence"], rows
             if self.state == "CONFIRMED":
                 self.last_confirmed = self.now
-            self.log(f"S{n:02} · Lambda · " + self.state)
-            warned = [row["vehicle"] for row in rows if row["action"] == "WARN"]
+            self.log(f"S{n:02} · Policy · " + self.state)
+            authorized = [row["vehicle"] for row in rows if row["action"] == "WARN"]
             self.log(
-                f"S{n:02} · {len(warned)} warned · {len(rows) - len(warned)} suppressed"
-                + (" · " + ", ".join(warned[:10]) if warned else "")
+                f"S{n:02} · {len(authorized)} authorized · {len(rows) - len(authorized)} suppressed"
+                + (" · " + ", ".join(authorized[:10]) if authorized else "")
             )
         except Exception as exc:
             if valid():
                 self.error = (
                     "Vision unavailable"
                     if self.camera is None
-                    else "SAM unavailable or invalid response"
+                    else "Policy unavailable or invalid response"
                 )
                 self.state = "UNKNOWN"
                 self.log(self.error + " · " + type(exc).__name__)
@@ -388,21 +453,21 @@ class Run:
             or not self.eligible(w["cab"])
         ):
             return None
-        if not self.db.execute(
-            "UPDATE warnings SET claimed=? WHERE key=? AND claimed IS NULL",
-            (self.now, key),
-        ).rowcount:
+        now = self.now
+        remaining = self.deadlines[key] - now
+        if (
+            remaining <= 0
+            or not self.db.execute(
+                "UPDATE warnings SET claimed=? WHERE key=? AND claimed IS NULL",
+                (now, key),
+            ).rowcount
+        ):
             return None
-        remaining = self.stamp + 6000 - self.now
-        if self.scene in ("stream", "recording"):
-            remaining = min(
-                remaining, self.issued_positions[w["cab"]]["atMs"] + 2000 - self.now
-            )
         return dict(sample=self.n, remainingMs=remaining)
 
     def receipt(self, key, kind, latency):
         w = next((w for w in self.warnings() if w["key"] == key), None)
-        if not w or w["claimed"] is None or kind not in ("started", "ended", "blocked"):
+        if not w or w["claimed"] is None or kind not in RECEIPT_UPDATES:
             return False
         if w[kind] is not None:
             return True
@@ -413,22 +478,34 @@ class Run:
         ):
             return False
         ms = self.now
-        self.db.execute("INSERT OR IGNORE INTO receipts VALUES(?,?,?)", (key, kind, ms))
-        self.db.execute(f"UPDATE warnings SET {kind}=? WHERE key=?", (ms, key))
-        if kind == "started":
-            t = w["captured"] + latency if latency is not None else ms
-            v = self.issued_positions[w["cab"]]
-            distance = (
-                self.zone["startM"] - v["m"]
-                if self.zone["direction"] == "N"
-                else v["m"] - self.zone["endM"]
-            )
-            lead = distance / v["speedMps"] - (t - v["atMs"]) / 1000
+        late = kind == "started" and ms >= self.deadlines[key]
+        self.db.execute("BEGIN IMMEDIATE")
+        with self.db:
             self.db.execute(
-                "UPDATE warnings SET latency=?,lead=? WHERE key=?",
-                (latency, round(max(0, lead), 1), key),
+                "INSERT OR IGNORE INTO receipts VALUES(?,?,?)", (key, kind, ms)
             )
-        self.log(f"Cab {w['cab']} · playback {kind}")
+            self.db.execute(RECEIPT_UPDATES[kind], (ms, key))
+            if kind == "started" and not late:
+                t = w["captured"] + latency if latency is not None else ms
+                v = self.issued_positions[w["cab"]]
+                distance = (
+                    self.zone["startM"] - v["m"]
+                    if self.zone["direction"] == "N"
+                    else v["m"] - self.zone["endM"]
+                )
+                lead = distance / v["speedMps"] - (t - v["atMs"]) / 1000
+                self.db.execute(
+                    "UPDATE warnings SET latency=?,lead=? WHERE key=?",
+                    (
+                        latency,
+                        round(max(0, lead), 1) if math.isfinite(lead) else None,
+                        key,
+                    ),
+                )
+            self.log(
+                f"Cab {w['cab']} · playback {kind}"
+                + (" - late receipt" if late else "")
+            )
         return True
 
     def snapshot(self):
@@ -456,11 +533,14 @@ class Run:
             lastConfirmed=self.last_confirmed,
             sourceId=self.source_id,
             decisions=self.rows,
+            comparison=self.comparison if self.rows else [],
             warnings=self.warnings(),
             duplicates=self.duplicates,
             error=self.error,
             offsetMs=self.offset,
             scene=self.scene,
+            matchMode=self.match_mode,
+            matchedUtcMs=self.camera_epoch if self.archive else None,
             station=self.station,
             events=[
                 dict(r)

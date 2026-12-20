@@ -18,6 +18,33 @@ export function extent(
   return { min, max };
 }
 
-export function replayHorizon(nowMs: number) {
-  return 90 * (1 + Math.floor(nowMs / 90000));
+// The scripted trip ends fifteen seconds after the last approaching cab clears
+// the zone. A fixed camera prevents a zoom jump or a moving finish line.
+export function replayHorizon(
+  zone: Pick<Zone, "direction" | "startM" | "endM">,
+  fleet: Vehicle[],
+) {
+  let seconds = 0;
+  for (const v of fleet) {
+    if (v.speedMps <= 0 || v.direction !== zone.direction) continue;
+    const remaining = v.direction === "N" ? zone.endM - v.m : v.m - zone.startM;
+    seconds = Math.max(seconds, remaining / v.speedMps);
+  }
+  return Math.ceil(seconds) + 15;
+}
+
+// Scripted positions carry their own sample clock. Use that timestamp,
+// never the wall clock, and never extrapolate an uploaded fix.
+export function scriptedFleet(
+  fleet: (Vehicle & { atMs?: number })[],
+  ms: number,
+) {
+  return fleet.map((v) => {
+    const dt = ms - (v.atMs ?? ms);
+    if (dt < 0 || dt > 500) return v;
+    return {
+      ...v,
+      m: v.m + ((v.direction === "N" ? 1 : -1) * v.speedMps * dt) / 1000,
+    };
+  });
 }

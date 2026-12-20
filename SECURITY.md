@@ -24,7 +24,7 @@ We aim to acknowledge reports within 3 days and to share a fix or mitigation pla
 The design depends on these assumptions. Breaking any of them is outside the supported setup:
 
 - **Loopback only.** `run.ps1` binds the coordinator to `127.0.0.1:8765` and SAM local to port `3011`. The API has **no authentication**. Do not expose either port to a network or the internet.
-- **No cloud credentials.** The project runs AWS SAM locally. It never needs AWS keys, and none should be committed or placed in `.env` files (these are git-ignored).
+- **Cloud isolation.** Local modes require no AWS keys. The [optional private cloud demo](docs/deployment.md) uses a workload role for a single Lambda ARN. Keep Docker on host loopback behind an authenticated tunnel. Never commit credentials or bake them into images.
 - **Test data only.** The upload and stream endpoints accept authorized test inputs. Use pseudonymous vehicle IDs. Do not send real fleet positions or identifiable images.
 
 ## Built-in safeguards

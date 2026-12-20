@@ -1,0 +1,432 @@
+{
+  "run": "23b1aef6e0554b43",
+  "execution": "sam",
+  "mode": "local",
+  "scene": "fog",
+  "snapshot": {
+    "id": "23b1aef6e0554b43",
+    "seq": 47,
+    "nowMs": 8827,
+    "mode": "local",
+    "sample": 2,
+    "status": "UNKNOWN",
+    "capturedMs": 2094,
+    "arrivedMs": 2469,
+    "visibility": 100,
+    "frame": "dawn",
+    "camera": {
+      "label": "foggy/hazy",
+      "score": 0.9850723147392273,
+      "candidate": "fog_haze",
+      "durationMs": 383.7
+    },
+    "feed": false,
+    "vehicles": [
+      {
+        "id": "A",
+        "direction": "N",
+        "m": 497.5,
+        "speedMps": 15,
+        "atMs": 8500,
+        "segment": "nh44-demo"
+      },
+      {
+        "id": "B",
+        "direction": "S",
+        "m": 322,
+        "speedMps": 12,
+        "atMs": 8500,
+        "segment": "nh44-demo"
+      },
+      {
+        "id": "C",
+        "direction": "N",
+        "m": 1541,
+        "speedMps": 14,
+        "atMs": 8500,
+        "segment": "nh44-demo"
+      }
+    ],
+    "zone": {
+      "id": "nh44-demo",
+      "direction": "N",
+      "startM": 1000,
+      "endM": 1300
+    },
+    "monitor": "A",
+    "lastConfirmed": 3905,
+    "sourceId": "S02",
+    "decisions": [
+      {
+        "vehicle": "A",
+        "reason": "APPROACHING",
+        "action": "WARN"
+      },
+      {
+        "vehicle": "B",
+        "reason": "OPPOSITE_DIRECTION",
+        "action": "SUPPRESS"
+      },
+      {
+        "vehicle": "C",
+        "reason": "PASSED_ZONE",
+        "action": "SUPPRESS"
+      }
+    ],
+    "comparison": [
+      {
+        "visibilityM": 200,
+        "status": "CONFIRMED"
+      },
+      {
+        "visibilityM": 201,
+        "status": "CONFLICT"
+      }
+    ],
+    "warnings": [
+      {
+        "key": "23b1aef6e0554b43-fog1-2-A",
+        "run": "23b1aef6e0554b43",
+        "cab": "A",
+        "sample": 2,
+        "captured": 2094,
+        "claimed": 4077,
+        "started": 4108,
+        "blocked": null,
+        "ended": 8140,
+        "latency": 2017,
+        "lead": 37.9,
+        "expired": false,
+        "late": false
+      }
+    ],
+    "duplicates": 1,
+    "error": null,
+    "offsetMs": null,
+    "scene": "fog",
+    "matchMode": null,
+    "matchedUtcMs": null,
+    "station": null,
+    "events": [
+      {
+        "ms": 8265,
+        "message": "Evidence expired · conditions unknown"
+      },
+      {
+        "ms": 8140,
+        "message": "Cab A · playback ended"
+      },
+      {
+        "ms": 5890,
+        "message": "Evidence feed disconnected"
+      },
+      {
+        "ms": 5077,
+        "message": "S02 · duplicate suppressed"
+      },
+      {
+        "ms": 4108,
+        "message": "Cab A · playback started"
+      },
+      {
+        "ms": 3905,
+        "message": "S02 · 1 authorized · 2 suppressed · A"
+      },
+      {
+        "ms": 3905,
+        "message": "S02 · Policy · CONFIRMED"
+      },
+      {
+        "ms": 2094,
+        "message": "S02 · sensor 100 m · frame dawn"
+      },
+      {
+        "ms": 1750,
+        "message": "S01 · 0 authorized · 3 suppressed"
+      },
+      {
+        "ms": 1750,
+        "message": "S01 · Policy · CONFLICT"
+      },
+      {
+        "ms": 15,
+        "message": "S01 · sensor 800 m · frame dawn"
+      },
+      {
+        "ms": 15,
+        "message": "Replay started · local"
+      }
+    ]
+  },
+  "recentSamples": [
+    {
+      "sample": 2,
+      "input": {
+        "run": "23b1aef6e0554b43",
+        "episode": "fog1",
+        "sample": 2,
+        "offsetMs": null,
+        "zone": {
+          "id": "nh44-demo",
+          "direction": "N",
+          "startM": 1000,
+          "endM": 1300
+        },
+        "nowMs": 2469,
+        "vehicles": [
+          {
+            "id": "A",
+            "direction": "N",
+            "m": 400,
+            "speedMps": 15,
+            "atMs": 2000,
+            "segment": "nh44-demo"
+          },
+          {
+            "id": "B",
+            "direction": "S",
+            "m": 400,
+            "speedMps": 12,
+            "atMs": 2000,
+            "segment": "nh44-demo"
+          },
+          {
+            "id": "C",
+            "direction": "N",
+            "m": 1450,
+            "speedMps": 14,
+            "atMs": 2000,
+            "segment": "nh44-demo"
+          }
+        ],
+        "camera": {
+          "run": "23b1aef6e0554b43",
+          "episode": "fog1",
+          "sample": 2,
+          "segment": "nh44-demo",
+          "direction": "N",
+          "sourceId": "S02",
+          "label": "foggy/hazy",
+          "score": 0.9850723147392273,
+          "candidate": "fog_haze",
+          "durationMs": 383.7,
+          "mode": "local",
+          "frame": "dawn",
+          "capturedMs": 2094,
+          "imageHash": null,
+          "observedAt": null
+        },
+        "sensor": {
+          "run": "23b1aef6e0554b43",
+          "episode": "fog1",
+          "sample": 2,
+          "segment": "nh44-demo",
+          "direction": "N",
+          "sourceId": "S02",
+          "visibilityM": 100,
+          "stationReport": null,
+          "observedAt": null,
+          "sourceMode": "fog",
+          "unit": "m",
+          "capturedMs": 2094
+        },
+        "issuedFor": []
+      },
+      "output": {
+        "run": "23b1aef6e0554b43",
+        "episode": "fog1",
+        "sample": 2,
+        "evidence": "CONFIRMED",
+        "expiresMs": 8094,
+        "decisions": [
+          {
+            "vehicle": "A",
+            "reason": "APPROACHING",
+            "action": "WARN"
+          },
+          {
+            "vehicle": "B",
+            "reason": "OPPOSITE_DIRECTION",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "C",
+            "reason": "PASSED_ZONE",
+            "action": "SUPPRESS"
+          }
+        ],
+        "comparison": [
+          {
+            "visibilityM": 200,
+            "status": "CONFIRMED"
+          },
+          {
+            "visibilityM": 201,
+            "status": "CONFLICT"
+          }
+        ]
+      }
+    },
+    {
+      "sample": 1,
+      "input": {
+        "run": "23b1aef6e0554b43",
+        "episode": "fog1",
+        "sample": 1,
+        "offsetMs": null,
+        "zone": {
+          "id": "nh44-demo",
+          "direction": "N",
+          "startM": 1000,
+          "endM": 1300
+        },
+        "nowMs": 375,
+        "vehicles": [
+          {
+            "id": "A",
+            "direction": "N",
+            "m": 370,
+            "speedMps": 15,
+            "atMs": 0,
+            "segment": "nh44-demo"
+          },
+          {
+            "id": "B",
+            "direction": "S",
+            "m": 424,
+            "speedMps": 12,
+            "atMs": 0,
+            "segment": "nh44-demo"
+          },
+          {
+            "id": "C",
+            "direction": "N",
+            "m": 1422,
+            "speedMps": 14,
+            "atMs": 0,
+            "segment": "nh44-demo"
+          }
+        ],
+        "camera": {
+          "run": "23b1aef6e0554b43",
+          "episode": "fog1",
+          "sample": 1,
+          "segment": "nh44-demo",
+          "direction": "N",
+          "sourceId": "S01",
+          "label": "foggy/hazy",
+          "score": 0.9850723147392273,
+          "candidate": "fog_haze",
+          "durationMs": 360.1,
+          "mode": "local",
+          "frame": "dawn",
+          "capturedMs": 15,
+          "imageHash": null,
+          "observedAt": null
+        },
+        "sensor": {
+          "run": "23b1aef6e0554b43",
+          "episode": "fog1",
+          "sample": 1,
+          "segment": "nh44-demo",
+          "direction": "N",
+          "sourceId": "S01",
+          "visibilityM": 800,
+          "stationReport": null,
+          "observedAt": null,
+          "sourceMode": "fog",
+          "unit": "m",
+          "capturedMs": 15
+        },
+        "issuedFor": []
+      },
+      "output": {
+        "run": "23b1aef6e0554b43",
+        "episode": "fog1",
+        "sample": 1,
+        "evidence": "CONFLICT",
+        "expiresMs": 6015,
+        "decisions": [
+          {
+            "vehicle": "A",
+            "reason": "CONFLICT",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "B",
+            "reason": "OPPOSITE_DIRECTION",
+            "action": "SUPPRESS"
+          },
+          {
+            "vehicle": "C",
+            "reason": "PASSED_ZONE",
+            "action": "SUPPRESS"
+          }
+        ],
+        "comparison": [
+          {
+            "visibilityM": 200,
+            "status": "CONFIRMED"
+          },
+          {
+            "visibilityM": 201,
+            "status": "CONFLICT"
+          }
+        ]
+      }
+    }
+  ],
+  "matchMode": null,
+  "sourceArchive": null,
+  "matchedPoints": null,
+  "events": [
+    {
+      "ms": 8265,
+      "message": "Evidence expired · conditions unknown"
+    },
+    {
+      "ms": 8140,
+      "message": "Cab A · playback ended"
+    },
+    {
+      "ms": 5890,
+      "message": "Evidence feed disconnected"
+    },
+    {
+      "ms": 5077,
+      "message": "S02 · duplicate suppressed"
+    },
+    {
+      "ms": 4108,
+      "message": "Cab A · playback started"
+    },
+    {
+      "ms": 3905,
+      "message": "S02 · 1 authorized · 2 suppressed · A"
+    },
+    {
+      "ms": 3905,
+      "message": "S02 · Policy · CONFIRMED"
+    },
+    {
+      "ms": 2094,
+      "message": "S02 · sensor 100 m · frame dawn"
+    },
+    {
+      "ms": 1750,
+      "message": "S01 · 0 authorized · 3 suppressed"
+    },
+    {
+      "ms": 1750,
+      "message": "S01 · Policy · CONFLICT"
+    },
+    {
+      "ms": 15,
+      "message": "S01 · sensor 800 m · frame dawn"
+    },
+    {
+      "ms": 15,
+      "message": "Replay started · local"
+    }
+  ]
+}

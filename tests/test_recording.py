@@ -58,3 +58,21 @@ def test_invalid_jump_cannot_replace_or_refresh_last_reading():
     assert not run.warnings()
     obs.vehicles[0].m = 570
     assert run.ingest(obs, 7000)
+
+
+@pytest.mark.parametrize("direction,initial,wrong", [("N", 600, 560), ("S", 560, 600)])
+def test_recording_rejects_contradiction(direction, initial, wrong):
+    t = [0.0]
+    run = Run(database(":memory:"), "local", "tab", "recording", lambda: t[0])
+    obs = Observation.model_validate(packet(1)["observation"])
+    v = obs.vehicles[0]
+    v.direction, v.m, obs.offsetMs = direction, initial, 0
+    run.ingest(obs, 0)
+    t[0] = 4.0
+    run.state = "UNKNOWN"
+    obs.sourceId, obs.offsetMs, v.m = "second", 4000, wrong
+    with pytest.raises(ValueError, match="contradicts"):
+        run.ingest(obs, 0)
+    assert run.n == 1
+    v.m = initial + (1 if direction == "S" else -1)
+    assert run.ingest(obs, 0)

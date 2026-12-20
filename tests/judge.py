@@ -77,7 +77,7 @@ def fixtures():
                 ("Parked", "S", 1520, 0),
             ]:
                 if variant == "reverse" and cab == "Quartz":
-                    way = "N"
+                    way, pos = "N", 1200 + t * speed
                 if variant == "disagree":
                     vis = 920
                 lines.append(f"{t},{vis},{cab},{way},{pos},{speed}")
@@ -168,7 +168,9 @@ def trial(page, variant, monitor="Quartz"):
     for i in [0, 4]:
         camera = samples[i]["input"]["camera"]
         assert camera["label"] != "foggy/hazy"
-        assert labels[i] == ("UNKNOWN" if camera["score"] < 0.6 else "NO_CONFIRMED_FOG")
+        assert labels[i] == (
+            "UNKNOWN" if camera["candidate"] == "uncertain" else "NO_CONFIRMED_FOG"
+        )
     assert labels[1:4] == ["CONFLICT"] + (
         ["CONFLICT"] * 2 if variant == "disagree" else ["CONFIRMED"] * 2
     )
